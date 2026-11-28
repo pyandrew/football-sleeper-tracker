@@ -76,6 +76,9 @@
   ol.footnotes b { color:var(--ink); font-weight:600; }
   ul.moves li.wk { border-bottom:0; padding:10px 0 4px; display:flex; align-items:center; gap:10px; color:#4ade80; font-size:12px; font-weight:600; }
   ul.moves li.wk::before, ul.moves li.wk::after { content:""; flex:1; height:1px; background:rgba(74,222,128,.4); }
+  ul.moves:not(.full) li[data-old] { display:none; }
+  .show-all { font-size:13px; color:var(--muted); display:inline-flex; align-items:center; gap:6px; cursor:pointer; user-select:none; }
+  .show-all input { accent-color:var(--accent); width:15px; height:15px; margin:0; cursor:pointer; }
   .note { color:var(--muted); font-size:12px; margin:8px 0 0; }
   svg.bump { width:100%; height:auto; display:block; }
   svg.bump .grid { stroke:var(--line); }
@@ -137,8 +140,8 @@
 </header>
 <main id="app"></main>
 <footer>Data comes live from Sleeper each time the page loads. Keeper costs follow the league rules in config.js.</footer>
-<script src="config.js?v=36"></script>
-<script src="app.js?v=36"></script>
+<script src="config.js?v=37"></script>
+<script src="app.js?v=37"></script>
 <button id="to-top" type="button" aria-label="Back to top" title="Back to top">&uarr; Back to top</button>
 <script>
   (function () {

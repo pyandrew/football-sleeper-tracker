@@ -167,7 +167,7 @@
     }
     teams.forEach((t) => Object.assign(t, stat[t.id]));
 
-    const recent = d.tx.filter((t) => ["trade", "waiver", "free_agent"].includes(t.type)).slice(-25).reverse().map((t) => {
+    const recent = d.tx.filter((t) => ["trade", "waiver", "free_agent"].includes(t.type)).reverse().map((t) => {
       const when = new Date(t.status_updated).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
       const lines = [];
       const byRoster = {};
@@ -334,12 +334,17 @@
         <h3>Draft pick trades</h3>
         ${t.pickRows.length ? `<div class="scroll"><table class="picks"><thead><tr><th>Season</th><th class="num">Round</th><th class="num"># of picks</th><th>Details</th></tr></thead><tbody>${t.pickRows.map((p) => `<tr><td>${p.season}</td><td class="num">${ordinal(p.rd)}</td><td class="num${p.n === 0 ? " muted" : ""}">${p.n}</td><td>${esc(p.detail)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">No draft-pick trades. One pick in every round.</p>`}
       </section>`).join("");
-    // Newest first, with a green divider wherever the moves cross into an earlier week.
+    // Whole season, newest first, with a green divider wherever the moves cross into an earlier week.
+    // By default only the latest two weeks show; "Show full season" reveals the rest.
+    const latestWeek = Math.max(0, ...m.recent.map((r) => r.week || 0));
+    const isOld = (r) => (r.week || 0) < latestWeek - 1;
+    const hasOld = m.recent.some(isOld);
     const recent = m.recent.map((r, i) => {
       const prev = m.recent[i - 1];
+      const old = isOld(r) ? ' data-old="1"' : "";
       const divider = i === 0 ? (r.week ? `<li class="wk">Week ${r.week}</li>` : "")
-        : prev.week !== r.week && r.week ? `<li class="wk">End of week ${r.week}</li>` : "";
-      return `${divider}<li><span class="sub">${esc(r.when)} · ${r.kind}</span><br>${r.lines.join("<br>")}</li>`;
+        : prev.week !== r.week && r.week ? `<li class="wk"${old}>End of week ${r.week}</li>` : "";
+      return `${divider}<li${old}><span class="sub">${esc(r.when)} · ${r.kind}</span><br>${r.lines.join("<br>")}</li>`;
     }).join("");
     const rules = C.rulesText.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join("");
 
@@ -358,11 +363,13 @@
         ${bump ? `<div data-pane="chart" hidden>${bump}<p class="note">Rank after each week, by record then points for. Hover or tap a line to see that team's record each week.</p></div>` : ""}
         ${bump ? `<div data-pane="results" hidden>${resultsGrid(m)}</div>` : ""}
       </section>
-      <section><h2>Recent moves</h2><ul class="moves">${recent || "<li class='muted'>No moves yet.</li>"}</ul></section>
+      <section id="moves"><div class="sec-head"><h2>Recent moves</h2>${hasOld ? '<label class="show-all"><input type="checkbox" id="moves-all"> Show full season</label>' : ""}</div><ul class="moves">${recent || "<li class='muted'>No moves yet.</li>"}</ul></section>
       ${teamSections}
       <section id="rules"><h2>Keeper rules</h2><p><a href="rules.html">Read the full league rules &rarr;</a></p><p class="sub">Keeper costs show the round needed for each consecutive keep. "—" means the player can't be kept that year. Collisions (two keepers in one round) and traded-away picks can push a keeper to an earlier round; this page shows the base cost only.</p><table><tbody>${rules}</tbody></table></section>`;
     statusEl.textContent = `Live from Sleeper · updated ${new Date().toLocaleString()}`;
     wireStandingsToggle();
+    const allBox = document.getElementById("moves-all");
+    if (allBox) allBox.addEventListener("change", () => document.querySelector("ul.moves").classList.toggle("full", allBox.checked));
   }
 
   load().then((d) => render(build(d))).catch((e) => {
