@@ -48,7 +48,19 @@
     const matchups = await Promise.all(Array.from({ length: lastWeek }, (_, i) => getJSON(`${API}/league/${L}/matchups/${i + 1}`).catch(() => [])));
     // NFL schedule for this week: who's on a bye and which games haven't kicked off yet.
     const schedule = await getJSON(`https://api.sleeper.com/schedule/nfl/regular/${league.season}`).catch(() => null);
-    return { league, users, rosters, picks, traded, tx, players, matchups, state, schedule, draftYear: draft ? draft.season : "" };
+    // Kickoff times for this week from ESPN's public scoreboard (Sleeper's schedule only has dates).
+    const ESPN_TEAM = { WSH: "WAS" };
+    const kickoffs = {};
+    if (state && state.week) {
+      const sb = await getJSON(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week=${state.week}&dates=${league.season}`).catch(() => null);
+      for (const e of (sb && sb.events) || []) {
+        for (const c of (e.competitions && e.competitions[0] && e.competitions[0].competitors) || []) {
+          const ab = c.team && c.team.abbreviation;
+          if (ab) kickoffs[ESPN_TEAM[ab] || ab] = { at: e.date, state: e.status && e.status.type && e.status.type.state };
+        }
+      }
+    }
+    return { league, users, rosters, picks, traded, tx, players, matchups, state, schedule, kickoffs, draftYear: draft ? draft.season : "" };
   }
 
   function build(d) {
@@ -240,7 +252,12 @@
       for (const g of d.schedule.filter((x) => x.week === curWeek)) { games[g.home] = g; games[g.away] = g; }
       const slots = d.league.roster_positions || [];
       const BAD = { Out: "Out", Doubtful: "Doubtful", IR: "on IR", PUP: "on PUP", Sus: "suspended" };
-      const dayOf = (g) => (g && g.date ? new Date(g.date + "T12:00:00").toLocaleDateString(undefined, { weekday: "short" }) : "");
+      const kickoff = (team, g) => {
+        const k = d.kickoffs && d.kickoffs[team];
+        if (k && k.at) return new Date(k.at).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+        return g && g.date ? new Date(g.date + "T12:00:00").toLocaleDateString(undefined, { weekday: "short" }) : "";
+      };
+      const notStarted = (team, g) => { const k = d.kickoffs && d.kickoffs[team]; return k && k.state ? k.state === "pre" : g.status === "pre_game"; };
       for (const r of d.rosters) {
         const who = person(r);
         (r.starters || []).forEach((id, i) => {
@@ -249,7 +266,7 @@
           const p = P(id), team = p[2] || (p[1] === "DEF" ? id : "");
           const g = games[team];
           if (team && !g) { alerts.push({ who, text: `is starting <b>${esc(p[0])}</b> (${esc(slot)}), who's on a <b>bye</b>.` }); return; }
-          if (g && g.status === "pre_game" && BAD[p[4]]) alerts.push({ who, text: `is starting <b>${esc(p[0])}</b> (${esc(slot)}), who's <b>${BAD[p[4]]}</b>. <span class="muted">Kicks off ${dayOf(g)}.</span>` });
+          if (g && notStarted(team, g) && BAD[p[4]]) alerts.push({ who, text: `is starting <b>${esc(p[0])}</b> (${esc(slot)}), who's <b>${BAD[p[4]]}</b>. <span class="muted">Kicks off ${esc(kickoff(team, g))}.</span>` });
         });
       }
     }
