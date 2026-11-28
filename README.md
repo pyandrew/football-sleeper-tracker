@@ -58,7 +58,9 @@ Three views, switched with the **Table / By week / Results** buttons.
 **Results:** a grid with one row per team and one column per week. Each square is a W or L, shaded darker for close games and brighter for blowouts (full colour at a 60+ point margin). Hovering or tapping a square shows the opponent and margin, e.g. "Andrew R, week 1: beat Richard by 9.0". Each row ends with the team's record.
 
 ### Recent moves
-The 25 latest trades, waiver claims and free-agent pickups, newest first, showing who got which players and picks and who was dropped.
+Every trade, waiver claim and free-agent pickup this season, grouped by week with the newest first. Each move shows who got which players and picks and who was dropped.
+- **Default view:** the current and previous week. A **Show full season** checkbox reveals every week.
+- **Week dividers:** a green divider marks each week. Each finished week has a summary line: total moves, the count of each type, the busiest manager, and the biggest waiver bid.
 
 ### Team sections
 One section per team, with the manager, team name, record and Sleeper username. The years in the examples below are from the 2026 season; all of them roll forward each season.
