@@ -181,7 +181,7 @@
         if (bits.length) lines.push(`<b>${esc(rid2person[rid])}</b> ${esc(bits.join("; "))}`);
       }
       const kind = t.type === "trade" ? "Trade" : t.type === "waiver" ? "Waiver" : "Free agent";
-      return { when, kind, lines };
+      return { when, kind, lines, week: t.leg };
     });
 
     const playoffTeams = (d.league.settings && d.league.settings.playoff_teams) || 4;
@@ -334,7 +334,13 @@
         <h3>Draft pick trades</h3>
         ${t.pickRows.length ? `<div class="scroll"><table class="picks"><thead><tr><th>Season</th><th class="num">Round</th><th class="num"># of picks</th><th>Details</th></tr></thead><tbody>${t.pickRows.map((p) => `<tr><td>${p.season}</td><td class="num">${ordinal(p.rd)}</td><td class="num${p.n === 0 ? " muted" : ""}">${p.n}</td><td>${esc(p.detail)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">No draft-pick trades. One pick in every round.</p>`}
       </section>`).join("");
-    const recent = m.recent.map((r) => `<li><span class="sub">${esc(r.when)} · ${r.kind}</span><br>${r.lines.join("<br>")}</li>`).join("");
+    // Newest first, with a green divider wherever the moves cross into an earlier week.
+    const recent = m.recent.map((r, i) => {
+      const prev = m.recent[i - 1];
+      const divider = i === 0 ? (r.week ? `<li class="wk">Week ${r.week}</li>` : "")
+        : prev.week !== r.week && r.week ? `<li class="wk">End of week ${r.week}</li>` : "";
+      return `${divider}<li><span class="sub">${esc(r.when)} · ${r.kind}</span><br>${r.lines.join("<br>")}</li>`;
+    }).join("");
     const rules = C.rulesText.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join("");
 
     app.innerHTML = `
