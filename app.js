@@ -182,7 +182,7 @@
       }
       const kind = t.type === "trade" ? "Trade" : t.type === "waiver" ? "Waiver" : "Free agent";
       return { when, kind, lines, week: t.leg };
-    });
+    }).sort((a, b) => (b.week || 0) - (a.week || 0)); // one block per week; stable sort keeps newest first inside each week
 
     const playoffTeams = (d.league.settings && d.league.settings.playoff_teams) || 4;
     // Clinch / elimination marks. A tie in wins counts as a threat (points for decides it and can still change),
