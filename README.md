@@ -10,7 +10,7 @@ A live dashboard for The League of Ordinary Gentlemen, a 10-team, half-PPR keepe
 
 - **Data source:** [Sleeper's public API](https://docs.sleeper.com/). It's free, read-only, needs no login or key, and can be called straight from the browser. Nobody can change anything in the league through it.
 - **What it loads on each visit:** the league settings, managers, rosters, draft results, traded picks, every week's transactions, and each scored week's matchups.
-- **Player list:** Sleeper's full NFL player list is about 5 MB, so a trimmed copy (name, position, NFL team) is saved in the browser for 24 hours.
+- **Player list:** Sleeper's full NFL player list is about 5 MB, so a trimmed copy (name, position, NFL team, injury status) is saved in the browser for 1 hour.
 - **Hosting:** GitHub Pages serves the static files from `main`. A push goes live in about a minute.
 - **Cache busting:** the two script tags in `index.html` end in `?v=N`. Bump the number on any change to `app.js` or `config.js` so every browser loads the new version instead of an old saved one.
 
@@ -26,6 +26,14 @@ Dark mode only, styled to match Sleeper.
   - Pills for each manager, in standings order, that jump to that team's roster.
   - After a divider: plain links to **Keeper rules**, **Full league rules** (`rules.html`) and **League history** (the league's separate history site, built from its ESPN years).
 - A floating **↑ Back to top** button appears after scrolling down.
+
+### Lineup alerts
+A red banner just above the standings. It scrolls with the page and isn't pinned. It calls out starting-lineup problems that can still be fixed in the current regular-season week:
+- an empty starting slot
+- a starter on a bye
+- a starter listed as Out, Doubtful, on IR, on PUP or suspended
+
+A starter only counts while his game hasn't kicked off. Problems found after kickoff aren't shown, and neither are open roster spots. The banner hides when nothing needs fixing. Injury statuses come from Sleeper's player list, which each browser refreshes hourly, and bye weeks and kickoff status come from Sleeper's NFL schedule.
 
 ### Standings
 Three views, switched with the **Table / By week / Results** buttons.
