@@ -207,7 +207,30 @@
         t.me = i < playoffTeams ? { kind: "magic", n: regWeeks + 1 - t.w - firstOut.l } : { kind: "elim", n: regWeeks + 1 - lastIn.w - t.l };
       });
     }
-    return { teams, recent, season: d.league.season, leagueName: d.league.name, draftYear: d.draftYear, weeks: d.matchups.length, playoffTeams, showME };
+    // Per-week summary of moves: counts by type, busiest manager(s), biggest waiver bid.
+    const weekStats = {};
+    for (const t of d.tx) {
+      if (!["trade", "waiver", "free_agent"].includes(t.type) || !t.leg) continue;
+      const w = (weekStats[t.leg] = weekStats[t.leg] || { trade: 0, waiver: 0, free_agent: 0, by: {}, top: null });
+      w[t.type] += 1;
+      for (const rid of t.roster_ids || []) w.by[rid] = (w.by[rid] || 0) + 1;
+      const bid = t.type === "waiver" && t.settings && t.settings.waiver_bid;
+      if (bid && (!w.top || bid > w.top.bid)) w.top = { bid, who: rid2person[(t.roster_ids || [])[0]], player: P(Object.keys(t.adds || {})[0] || "")[0] };
+    }
+    const weekSummary = {};
+    for (const [leg, w] of Object.entries(weekStats)) {
+      const total = w.trade + w.waiver + w.free_agent;
+      const parts = [`<b>${total} move${total === 1 ? "" : "s"}</b>`];
+      if (w.trade) parts.push(`${w.trade} trade${w.trade === 1 ? "" : "s"}`);
+      if (w.waiver) parts.push(`${w.waiver} waiver${w.waiver === 1 ? "" : "s"}`);
+      if (w.free_agent) parts.push(`${w.free_agent} free agent${w.free_agent === 1 ? "" : "s"}`);
+      const most = Math.max(0, ...Object.values(w.by));
+      const busiest = Object.entries(w.by).filter(([, n]) => n === most).map(([rid]) => esc(rid2person[rid]));
+      if (most > 1) parts.push(`Busiest: <b>${busiest.join(", ")}</b> (${most})`);
+      if (w.top) parts.push(`Top bid: <b>$${w.top.bid}</b> ${esc(w.top.who)} for ${esc(w.top.player)}`);
+      weekSummary[leg] = parts.join(" · ");
+    }
+    return { teams, recent, weekSummary, season: d.league.season, leagueName: d.league.name, draftYear: d.draftYear, weeks: d.matchups.length, playoffTeams, showME };
   }
 
   const LINE_COLOURS = ["#59a7ff", "#20ceb8", "#feae58", "#c96cff", "#fc2b6d", "#8bd450", "#f5d547", "#ff8a5b", "#7aa2c9", "#e58bd3", "#b0b0b8", "#5fd0e8"];
@@ -343,7 +366,7 @@
       const prev = m.recent[i - 1];
       const old = isOld(r) ? ' data-old="1"' : "";
       const divider = i === 0 ? (r.week ? `<li class="wk">Week ${r.week}</li>` : "")
-        : prev.week !== r.week && r.week ? `<li class="wk"${old}>End of week ${r.week}</li>` : "";
+        : prev.week !== r.week && r.week ? `<li class="wk"${old}>End of week ${r.week}</li>${m.weekSummary[r.week] ? `<li class="wk-sum"${old}>${m.weekSummary[r.week]}</li>` : ""}` : "";
       return `${divider}<li${old}><span class="sub">${esc(r.when)} · ${r.kind}</span><br>${r.lines.join("<br>")}</li>`;
     }).join("");
     const rules = C.rulesText.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join("");

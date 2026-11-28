@@ -79,6 +79,8 @@
   ul.moves:not(.full) li[data-old] { display:none; }
   .show-all { font-size:13px; color:var(--muted); display:inline-flex; align-items:center; gap:6px; cursor:pointer; user-select:none; }
   .show-all input { accent-color:var(--accent); width:15px; height:15px; margin:0; cursor:pointer; }
+  ul.moves li.wk-sum { border-bottom:0; padding:2px 0 8px; text-align:center; font-size:12px; color:var(--muted); }
+  ul.moves li.wk-sum b { color:var(--ink); font-weight:600; }
   .note { color:var(--muted); font-size:12px; margin:8px 0 0; }
   svg.bump { width:100%; height:auto; display:block; }
   svg.bump .grid { stroke:var(--line); }
@@ -140,8 +142,8 @@
 </header>
 <main id="app"></main>
 <footer>Data comes live from Sleeper each time the page loads. Keeper costs follow the league rules in config.js.</footer>
-<script src="config.js?v=37"></script>
-<script src="app.js?v=37"></script>
+<script src="config.js?v=38"></script>
+<script src="app.js?v=38"></script>
 <button id="to-top" type="button" aria-label="Back to top" title="Back to top">&uarr; Back to top</button>
 <script>
   (function () {
