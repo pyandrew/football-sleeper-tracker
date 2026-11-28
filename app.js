@@ -13,18 +13,18 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const ordinal = (n) => { const s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
 
-  // Player list is ~5 MB; keep a trimmed copy in the browser for a day.
+  // Player list is ~5 MB; keep a trimmed copy in the browser for an hour (injury statuses change daily).
   async function loadPlayers() {
-    const KEY = "kt_players_v1";
+    const KEY = "kt_players_v2";
     try {
       const cached = JSON.parse(localStorage.getItem(KEY) || "null");
-      if (cached && Date.now() - cached.t < 24 * 3600 * 1000) return cached.p;
+      if (cached && Date.now() - cached.t < 3600 * 1000) return cached.p;
     } catch (e) { /* ignore */ }
     const all = await getJSON(`${API}/players/nfl`);
     const p = {};
     for (const [id, x] of Object.entries(all)) {
       if (!["QB", "RB", "WR", "TE", "K", "DEF"].includes(x.position)) continue;
-      p[id] = [x.full_name || `${x.first_name || ""} ${x.last_name || ""}`.trim() || id, x.position, x.team || "", x.last_name || x.full_name || id];
+      p[id] = [x.full_name || `${x.first_name || ""} ${x.last_name || ""}`.trim() || id, x.position, x.team || "", x.last_name || x.full_name || id, x.injury_status || ""];
     }
     try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), p })); } catch (e) { /* storage full: fine */ }
     return p;
@@ -46,7 +46,9 @@
     const ls = league.settings || {};
     const lastWeek = Math.min(ls.last_scored_leg || 0, (ls.playoff_week_start || 99) - 1);
     const matchups = await Promise.all(Array.from({ length: lastWeek }, (_, i) => getJSON(`${API}/league/${L}/matchups/${i + 1}`).catch(() => [])));
-    return { league, users, rosters, picks, traded, tx, players, matchups, draftYear: draft ? draft.season : "" };
+    // NFL schedule for this week: who's on a bye and which games haven't kicked off yet.
+    const schedule = await getJSON(`https://api.sleeper.com/schedule/nfl/regular/${league.season}`).catch(() => null);
+    return { league, users, rosters, picks, traded, tx, players, matchups, state, schedule, draftYear: draft ? draft.season : "" };
   }
 
   function build(d) {
@@ -230,7 +232,28 @@
       if (w.top) parts.push(`Top bid: <b>$${w.top.bid}</b> ${esc(w.top.who)} for ${esc(w.top.player)}`);
       weekSummary[leg] = parts.join(" · ");
     }
-    return { teams, recent, weekSummary, season: d.league.season, leagueName: d.league.name, draftYear: d.draftYear, weeks: d.matchups.length, playoffTeams, showME };
+    // Lineup alerts: starting-lineup problems that can still be fixed (the player's game hasn't kicked off).
+    const alerts = [];
+    const curWeek = d.state && d.state.week;
+    if (d.schedule && curWeek && d.league.status === "in_season" && curWeek <= regWeeks) {
+      const games = {};
+      for (const g of d.schedule.filter((x) => x.week === curWeek)) { games[g.home] = g; games[g.away] = g; }
+      const slots = d.league.roster_positions || [];
+      const BAD = { Out: "Out", Doubtful: "Doubtful", IR: "on IR", PUP: "on PUP", Sus: "suspended" };
+      const dayOf = (g) => (g && g.date ? new Date(g.date + "T12:00:00").toLocaleDateString(undefined, { weekday: "short" }) : "");
+      for (const r of d.rosters) {
+        const who = person(r);
+        (r.starters || []).forEach((id, i) => {
+          const slot = slots[i] || "";
+          if (!id || id === "0") { alerts.push({ who, text: `has an <b>empty ${esc(slot)}</b> slot.` }); return; }
+          const p = P(id), team = p[2] || (p[1] === "DEF" ? id : "");
+          const g = games[team];
+          if (team && !g) { alerts.push({ who, text: `is starting <b>${esc(p[0])}</b> (${esc(slot)}), who's on a <b>bye</b>.` }); return; }
+          if (g && g.status === "pre_game" && BAD[p[4]]) alerts.push({ who, text: `is starting <b>${esc(p[0])}</b> (${esc(slot)}), who's <b>${BAD[p[4]]}</b>. <span class="muted">Kicks off ${dayOf(g)}.</span>` });
+        });
+      }
+    }
+    return { teams, recent, weekSummary, alerts, curWeek, season: d.league.season, leagueName: d.league.name, draftYear: d.draftYear, weeks: d.matchups.length, playoffTeams, showME };
   }
 
   const LINE_COLOURS = ["#59a7ff", "#20ceb8", "#feae58", "#c96cff", "#fc2b6d", "#8bd450", "#f5d547", "#ff8a5b", "#7aa2c9", "#e58bd3", "#b0b0b8", "#5fd0e8"];
@@ -373,6 +396,7 @@
 
     app.innerHTML = `
       <nav class="teams"><div class="nav-row">${nav}<span class="sep sep-main" aria-hidden="true"></span><a class="info" href="#rules">Keeper rules</a><span class="sep" aria-hidden="true"></span><a class="info" href="rules.html">Full league rules</a><span class="sep" aria-hidden="true"></span><a class="info" href="https://ordinarygentlemen.pages.dev/">League history</a></div></nav>
+      ${m.alerts.length ? `<section class="alerts"><h2>Lineup alerts <span class="sub">· Week ${m.curWeek}</span></h2>${m.alerts.map((a) => `<div class="alert"><b>${esc(a.who)}</b> ${a.text}</div>`).join("")}</section>` : ""}
       <section id="standings">
         <div class="sec-head"><h2>Standings</h2>${bump ? `<div class="seg" role="tablist"><button type="button" class="on" data-view="table">Table</button><button type="button" data-view="chart">By week</button><button type="button" data-view="results">Results</button></div>` : ""}</div>
         <div data-pane="table"><div class="scroll"><table class="standings"><thead><tr><th class="num c-rank">#</th><th class="c-mgr">Manager</th><th class="c-team">Team</th><th class="num">Record</th>${m.showME ? '<th class="num" title="Magic / elimination number">M/E #<sup class="fn">1</sup></th>' : ""}<th class="num">Diff</th><th class="num">Avg (low–high)</th><th class="num c-bench">Bench pts<sup class="fn">2</sup></th><th class="num c-left">Pts left on bench<sup class="fn">3</sup></th><th class="num">Luck<sup class="fn">4</sup></th></tr></thead><tbody>${standings}</tbody></table></div>
