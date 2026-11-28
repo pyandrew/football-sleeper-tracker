@@ -41,7 +41,7 @@
     const picks = draft ? await getJSON(`${API}/draft/${draft.draft_id}/picks`) : [];
     // Always read every week so the full trade history is there, in season or out.
     const weeks = await Promise.all(Array.from({ length: 19 }, (_, w) => getJSON(`${API}/league/${L}/transactions/${w}`).catch(() => [])));
-    const tx = weeks.flat().filter((t) => t.status === "complete").sort((a, b) => a.status_updated - b.status_updated);
+    const tx = weeks.flat().filter((t) => t.status === "complete").sort((a, b) => a.status_updated - b.status_updated || (a.leg || 0) - (b.leg || 0));
     // Scored regular-season weeks, for the standings-by-week chart and season stats.
     const ls = league.settings || {};
     const lastWeek = Math.min(ls.last_scored_leg || 0, (ls.playoff_week_start || 99) - 1);
