@@ -93,6 +93,27 @@
   .chip { display:inline-block; font-size:10.5px; padding:0 7px; border-radius:999px; font-weight:600; margin-left:5px; }
   .chip-hard { background:rgba(248,113,113,.15); color:#fca5a5; } .chip-avg { background:var(--line); color:#c9c9cf; } .chip-easy { background:rgba(74,222,128,.14); color:#86efac; }
   [hidden] { display:none !important; }
+  .pm-bracket { display:grid; grid-template-columns:1fr 28px 1fr; align-items:center; }
+  .pm-col { display:flex; flex-direction:column; gap:12px; }
+  .pm-arrow { text-align:center; color:var(--line); font-size:26px; }
+  .pm-label { font-size:11px; color:var(--muted); font-weight:600; letter-spacing:.04em; text-transform:uppercase; margin:0 0 4px; }
+  .pm { background:var(--bg); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .pm-final { border-color:rgba(254,174,88,.6); }
+  .pm-team { display:flex; align-items:center; gap:8px; padding:7px 10px; font-size:14px; }
+  .pm-team + .pm-team { border-top:1px solid var(--line); }
+  .pm-seed { width:16px; font-size:11px; color:var(--muted); font-weight:700; }
+  .pm-name { flex:1; }
+  .pm-score { font-weight:700; font-variant-numeric:tabular-nums; }
+  .pm-win .pm-name, .pm-win .pm-score { color:#4ade80; }
+  .pm-out { opacity:.55; }
+  .pm-tbd .pm-name { color:var(--muted); font-style:italic; }
+  .pm-draft { margin-top:14px; border-top:1px solid var(--line); padding-top:10px; }
+  .pm-draft h3 { margin:0 0 6px; font-size:14px; }
+  .pm-slots { display:grid; grid-template-columns:repeat(10, minmax(0,1fr)); gap:4px; }
+  .pm-slot { background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:4px 2px; text-align:center; font-size:11px; overflow:hidden; }
+  .pm-slot b { display:block; font-size:12px; }
+  .pm-slot span { color:var(--muted); white-space:nowrap; }
+  @media (max-width: 640px) { .pm-bracket { grid-template-columns:1fr; } .pm-arrow { display:none; } .pm-slots { grid-template-columns:repeat(5, minmax(0,1fr)); } }
   .note { color:var(--muted); font-size:12px; margin:8px 0 0; }
   svg.bump { width:100%; height:auto; display:block; }
   svg.bump .grid { stroke:var(--line); }
@@ -154,8 +175,8 @@
 </header>
 <main id="app"></main>
 <footer>Data comes live from Sleeper each time the page loads. Keeper costs follow the league rules in config.js.</footer>
-<script src="config.js?v=43"></script>
-<script src="app.js?v=43"></script>
+<script src="config.js?v=44"></script>
+<script src="app.js?v=44"></script>
 <button id="to-top" type="button" aria-label="Back to top" title="Back to top">&uarr; Back to top</button>
 <script>
   (function () {

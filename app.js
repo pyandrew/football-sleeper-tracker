@@ -51,7 +51,14 @@
     const upcoming = regLast < 30 ? await Promise.all(Array.from({ length: Math.max(0, regLast - lastWeek) }, (_, i) => getJSON(`${API}/league/${L}/matchups/${lastWeek + i + 1}`).catch(() => []))) : [];
     // NFL schedule for this week: who's on a bye and which games haven't kicked off yet.
     const schedule = await getJSON(`https://api.sleeper.com/schedule/nfl/regular/${league.season}`).catch(() => null);
-    return { league, users, rosters, picks, traded, tx, players, matchups, upcoming, state, schedule, draftYear: draft ? draft.season : "" };
+    // Playoffs: the winners bracket and the playoff weeks' matchups (for final scores).
+    const pStart = ls.playoff_week_start || 0;
+    const forcePlayoffs = /[?&]playoffs\b/.test(location.search);
+    const inPlayoffs = pStart && ((state && state.week >= pStart) || league.status === "complete" || forcePlayoffs);
+    const bracket = inPlayoffs ? await getJSON(`${API}/league/${L}/winners_bracket`).catch(() => null) : null;
+    const pWeeks = bracket ? Math.max(1, ...bracket.map((b) => b.r || 1)) : 0;
+    const playoffMatchups = bracket ? await Promise.all(Array.from({ length: pWeeks }, (_, i) => getJSON(`${API}/league/${L}/matchups/${pStart + i}`).catch(() => []))) : [];
+    return { league, users, rosters, picks, traded, tx, players, matchups, upcoming, state, schedule, bracket, playoffMatchups, forcePlayoffs, draftYear: draft ? draft.season : "" };
   }
 
   function build(d) {
@@ -238,13 +245,17 @@
     // Lineup alerts: starting-lineup problems that can still be fixed (the player's game hasn't kicked off).
     const alerts = [];
     const curWeek = d.state && d.state.week;
-    if (d.schedule && curWeek && d.league.status === "in_season" && curWeek <= regWeeks) {
+    // During the playoffs, only teams with a bracket game this week are checked.
+    const pRound = curWeek && ls.playoff_week_start ? curWeek - ls.playoff_week_start + 1 : 0;
+    const playoffAlive = d.bracket && pRound >= 1 ? new Set(d.bracket.filter((b) => b.r === pRound).flatMap((b) => [b.t1, b.t2]).filter(Boolean)) : null;
+    if (d.schedule && curWeek && d.league.status === "in_season" && (curWeek <= regWeeks || playoffAlive)) {
       const games = {};
       for (const g of d.schedule.filter((x) => x.week === curWeek)) { games[g.home] = g; games[g.away] = g; }
       const slots = d.league.roster_positions || [];
       const BAD = { Out: "Out", Doubtful: "Doubtful", IR: "on IR", PUP: "on PUP", Sus: "suspended" };
       const dayOf = (g) => (g && g.date ? new Date(g.date + "T12:00:00").toLocaleDateString(undefined, { weekday: "short" }) : "");
       for (const r of d.rosters) {
+        if (curWeek > regWeeks && !(playoffAlive && playoffAlive.has(r.roster_id))) continue;
         const who = person(r);
         (r.starters || []).forEach((id, i) => {
           const slot = slots[i] || "";
@@ -278,7 +289,25 @@
       t.sosSeason = avgOf(t.upcoming.map((u) => u.opp.seasonAvg).filter((v) => v != null));
       t.sosLast4 = avgOf(t.upcoming.map((u) => u.opp.last4Avg).filter((v) => v != null));
     });
-    return { teams, recent, weekSummary, alerts, curWeek, season: d.league.season, leagueName: d.league.name, draftYear: d.draftYear, weeks: d.matchups.length, playoffTeams, showME };
+    // Playoff bracket model: seeds from final standings, scores only once a playoff week is final.
+    let playoffs = null;
+    if (d.bracket && d.bracket.length) {
+      const seed = Object.fromEntries(teams.map((t, i) => [t.id, i + 1]));
+      const lastScored = (d.league.settings || {}).last_scored_leg || 0;
+      const pStartW = (d.league.settings || {}).playoff_week_start;
+      const pts = (round, rid) => { const wk = d.playoffMatchups[round - 1] || []; const x = wk.find((y) => y.roster_id === rid); return x ? x.points : null; };
+      const side = (b, which, round) => {
+        const rid = b[which], from = b[which + "_from"];
+        const label = from ? `${from.w ? "Winner" : "Loser"} of semifinal ${from.w || from.l}` : "TBD";
+        const final = pStartW + round - 1 <= lastScored;
+        return rid ? { rid, name: rid2person[rid], seed: seed[rid], score: final ? pts(round, rid) : null, won: b.w === rid } : { label };
+      };
+      const games = d.bracket.map((b) => ({ m: b.m, r: b.r, p: b.p, week: pStartW + b.r - 1, a: side(b, "t1", b.r), b: side(b, "t2", b.r), w: b.w, l: b.l }));
+      const champ = games.find((g) => g.p === 1), third = games.find((g) => g.p === 3);
+      const draft = { 10: champ && champ.w ? rid2person[champ.w] : null, 9: champ && champ.l ? rid2person[champ.l] : null, 7: third && third.w ? rid2person[third.w] : null, 8: third && third.l ? rid2person[third.l] : null };
+      playoffs = { games, champion: champ && champ.w ? rid2person[champ.w] : null, draft, curRound: pRound };
+    }
+    return { teams, recent, weekSummary, alerts, curWeek, playoffs, season: d.league.season, leagueName: d.league.name, draftYear: d.draftYear, weeks: d.matchups.length, playoffTeams, showME };
   }
 
   const LINE_COLOURS = ["#59a7ff", "#20ceb8", "#feae58", "#c96cff", "#fc2b6d", "#8bd450", "#f5d547", "#ff8a5b", "#7aa2c9", "#e58bd3", "#b0b0b8", "#5fd0e8"];
@@ -355,6 +384,25 @@
     }).join("");
     return `<div class="sched-bar"><label>Team <select id="sched-team"><option value="">All teams</option>${m.teams.map((t) => `<option value="${t.id}">${esc(t.person)}</option>`).join("")}</select></label><label class="show-all" id="sched-rem-wrap" hidden><input type="checkbox" id="sched-rem" checked> Remaining games only</label></div>
       <div class="sched-all">${all}</div>${one}`;
+  }
+
+  // Playoffs: winners bracket only. Scores appear once a playoff week is final; live scoring stays in Sleeper.
+  function playoffsView(p) {
+    const side = (x, g) => x.rid
+      ? `<div class="pm-team${g.w && x.won ? " pm-win" : ""}${g.w && !x.won ? " pm-out" : ""}"><span class="pm-seed">${x.seed || ""}</span><span class="pm-name">${esc(x.name)}${g.p === 1 && x.won ? " 🏆" : ""}</span><span class="pm-score">${x.score != null ? x.score.toFixed(1) : ""}</span></div>`
+      : `<div class="pm-team pm-tbd"><span class="pm-seed"></span><span class="pm-name">${esc(x.label)}</span></div>`;
+    const card = (g, title) => `<div><p class="pm-label">${title} · Week ${g.week}</p><div class="pm${g.p === 1 ? " pm-final" : ""}">${side(g.a, g)}${side(g.b, g)}</div></div>`;
+    const r1 = p.games.filter((g) => g.r === 1).sort((a, b) => a.m - b.m);
+    const r2 = p.games.filter((g) => g.r === 2).sort((a, b) => (a.p || 9) - (b.p || 9));
+    const title2 = (g) => (g.p === 1 ? "Championship 🏆" : g.p === 3 ? "3rd place" : "Round 2");
+    const slot = (n, label) => `<div class="pm-slot"><b>${n}</b><span>${p.draft[n] ? esc(p.draft[n]) : label}</span></div>`;
+    const status = p.champion ? `${esc(p.champion)} wins the championship 🏆` : p.curRound >= 1 ? (r2.length && p.curRound >= 2 ? "Week 17 · championship week" : "Week 16 · semifinals") : "Bracket preview";
+    return `<section id="playoffs"><div class="sec-head"><h2>Playoffs</h2><span class="sub">${status}</span></div>
+      <div class="pm-bracket"><div class="pm-col">${r1.map((g) => card(g, `Semifinal ${g.m}`)).join("")}</div>
+      <div class="pm-arrow" aria-hidden="true">›</div>
+      <div class="pm-col">${r2.map((g) => card(g, title2(g))).join("")}</div></div>
+      <div class="pm-draft"><h3>2027 draft order</h3><div class="pm-slots">${[1, 2, 3, 4, 5, 6].map((n) => slot(n, "Lottery")).join("")}${slot(7, "3rd place")}${slot(8, "4th place")}${slot(9, "Runner-up")}${slot(10, "Champion")}</div></div>
+    </section>`;
   }
 
   function wireStandingsToggle() {
@@ -466,6 +514,7 @@
     app.innerHTML = `
       <nav class="teams"><div class="nav-row">${nav}<span class="sep sep-main" aria-hidden="true"></span><a class="info" href="#rules">Keeper rules</a><span class="sep" aria-hidden="true"></span><a class="info" href="rules.html">Full league rules</a><span class="sep" aria-hidden="true"></span><a class="info" href="https://ordinarygentlemen.pages.dev/">League history</a></div></nav>
       ${m.alerts.length ? `<section class="alerts"><h2>Lineup alerts <span class="sub">· Week ${m.curWeek}</span></h2>${m.alerts.map((a) => `<div class="alert"><b>${esc(a.who)}</b> ${a.text}</div>`).join("")}</section>` : ""}
+      ${m.playoffs ? playoffsView(m.playoffs) : ""}
       <section id="standings">
         <div class="sec-head"><h2>Standings</h2>${bump ? `<div class="seg" role="tablist"><button type="button" class="on" data-view="table">Table</button><button type="button" data-view="chart">By week</button><button type="button" data-view="results">Results</button><button type="button" data-view="schedule">Schedule</button></div>` : ""}</div>
         <div data-pane="table"><div class="scroll"><table class="standings"><thead><tr><th class="num c-rank">#</th><th class="c-mgr">Manager</th><th class="c-team">Team</th><th class="num">Record</th>${m.showME ? '<th class="num" title="Magic / elimination number">M/E #<sup class="fn">1</sup></th>' : ""}<th class="num">Diff</th><th class="num">Avg (low–high)</th><th class="num c-bench">Bench pts<sup class="fn">2</sup></th><th class="num c-left">Pts left on bench<sup class="fn">3</sup></th><th class="num">Luck<sup class="fn">4</sup></th></tr></thead><tbody>${standings}</tbody></table></div>
