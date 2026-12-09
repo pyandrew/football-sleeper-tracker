@@ -56,9 +56,10 @@
     const forcePlayoffs = /[?&]playoffs\b/.test(location.search);
     const inPlayoffs = pStart && ((state && state.week >= pStart) || league.status === "complete" || forcePlayoffs);
     const bracket = inPlayoffs ? await getJSON(`${API}/league/${L}/winners_bracket`).catch(() => null) : null;
+    const consolation = inPlayoffs ? await getJSON(`${API}/league/${L}/losers_bracket`).catch(() => null) : null;
     const pWeeks = bracket ? Math.max(1, ...bracket.map((b) => b.r || 1)) : 0;
     const playoffMatchups = bracket ? await Promise.all(Array.from({ length: pWeeks }, (_, i) => getJSON(`${API}/league/${L}/matchups/${pStart + i}`).catch(() => []))) : [];
-    return { league, users, rosters, picks, traded, tx, players, matchups, upcoming, state, schedule, bracket, playoffMatchups, forcePlayoffs, draftYear: draft ? draft.season : "" };
+    return { league, users, rosters, picks, traded, tx, players, matchups, upcoming, state, schedule, bracket, consolation, playoffMatchups, forcePlayoffs, draftYear: draft ? draft.season : "" };
   }
 
   function build(d) {
@@ -302,10 +303,12 @@
         const final = pStartW + round - 1 <= lastScored;
         return rid ? { rid, name: rid2person[rid], seed: seed[rid], score: final ? pts(round, rid) : null, won: b.w === rid } : { label };
       };
-      const games = d.bracket.map((b) => ({ m: b.m, r: b.r, p: b.p, week: pStartW + b.r - 1, a: side(b, "t1", b.r), b: side(b, "t2", b.r), w: b.w, l: b.l }));
+      const toGames = (br) => (br || []).map((b) => ({ m: b.m, r: b.r, p: b.p, week: pStartW + b.r - 1, a: side(b, "t1", b.r), b: side(b, "t2", b.r), w: b.w, l: b.l }));
+      const games = toGames(d.bracket);
+      const consGames = toGames(d.consolation);
       const champ = games.find((g) => g.p === 1), third = games.find((g) => g.p === 3);
       const draft = { 10: champ && champ.w ? rid2person[champ.w] : null, 9: champ && champ.l ? rid2person[champ.l] : null, 7: third && third.w ? rid2person[third.w] : null, 8: third && third.l ? rid2person[third.l] : null };
-      playoffs = { games, champion: champ && champ.w ? rid2person[champ.w] : null, draft, curRound: pRound };
+      playoffs = { games, consGames, champion: champ && champ.w ? rid2person[champ.w] : null, draft, curRound: pRound };
     }
     return { teams, recent, weekSummary, alerts, curWeek, playoffs, season: d.league.season, leagueName: d.league.name, draftYear: d.draftYear, weeks: d.matchups.length, playoffTeams, showME };
   }
@@ -391,16 +394,21 @@
     const side = (x, g) => x.rid
       ? `<div class="pm-team${g.w && x.won ? " pm-win" : ""}${g.w && !x.won ? " pm-out" : ""}"><span class="pm-seed">${x.seed || ""}</span><span class="pm-name">${esc(x.name)}${g.p === 1 && x.won ? " 🏆" : ""}</span><span class="pm-score">${x.score != null ? x.score.toFixed(1) : ""}</span></div>`
       : `<div class="pm-team pm-tbd"><span class="pm-seed"></span><span class="pm-name">${esc(x.label)}</span></div>`;
+    const bracketGrid = (r1, r2, t1, t2) => `<div class="pm-bracket"><div class="pm-col">${r1.map((g) => card(g, t1(g))).join("")}</div><div class="pm-arrow" aria-hidden="true">›</div><div class="pm-col">${r2.map((g) => card(g, t2(g))).join("")}</div></div>`;
     const card = (g, title) => `<div><p class="pm-label">${title} · Week ${g.week}</p><div class="pm${g.p === 1 ? " pm-final" : ""}">${side(g.a, g)}${side(g.b, g)}</div></div>`;
     const r1 = p.games.filter((g) => g.r === 1).sort((a, b) => a.m - b.m);
     const r2 = p.games.filter((g) => g.r === 2).sort((a, b) => (a.p || 9) - (b.p || 9));
     const title2 = (g) => (g.p === 1 ? "Championship 🏆" : g.p === 3 ? "3rd place" : "Round 2");
     const slot = (n, label) => `<div class="pm-slot"><b>${n}</b><span>${p.draft[n] ? esc(p.draft[n]) : label}</span></div>`;
     const status = p.champion ? `${esc(p.champion)} wins the championship 🏆` : p.curRound >= 1 ? (r2.length && p.curRound >= 2 ? "Week 17 · championship week" : "Week 16 · semifinals") : "Bracket preview";
-    return `<section id="playoffs"><div class="sec-head"><h2>Playoffs</h2><span class="sub">${status}</span></div>
+    const c1 = (p.consGames || []).filter((g) => g.r === 1).sort((a, b) => a.m - b.m);
+    const c2 = (p.consGames || []).filter((g) => g.r === 2).sort((a, b) => (a.p || 9) - (b.p || 9));
+    const cons = c1.length ? `<div id="pm-cons" hidden><h3 class="pm-cons-h">Consolation</h3>${bracketGrid(c1, c2, (g) => `Consolation ${g.m}`, (g) => (g.p === 1 ? "5th place" : g.p === 3 ? "7th place" : "Round 2"))}</div>` : "";
+    return `<section id="playoffs"><div class="sec-head"><h2>Playoffs</h2><span class="sub">${status}</span>${c1.length ? '<label class="show-all"><input type="checkbox" id="pm-cons-box"> Show consolation</label>' : ""}</div>
       <div class="pm-bracket"><div class="pm-col">${r1.map((g) => card(g, `Semifinal ${g.m}`)).join("")}</div>
       <div class="pm-arrow" aria-hidden="true">›</div>
       <div class="pm-col">${r2.map((g) => card(g, title2(g))).join("")}</div></div>
+      ${cons}
       <div class="pm-draft"><h3>2027 draft order</h3><div class="pm-slots">${[1, 2, 3, 4, 5, 6].map((n) => slot(n, "Lottery")).join("")}${slot(7, "3rd place")}${slot(8, "4th place")}${slot(9, "Runner-up")}${slot(10, "Champion")}</div></div>
     </section>`;
   }
@@ -534,6 +542,8 @@
       <section id="rules"><h2>Keeper rules</h2><p><a href="rules.html">Read the full league rules &rarr;</a></p><p class="sub">Keeper costs show the round needed for each consecutive keep. "—" means the player can't be kept that year. Collisions (two keepers in one round) and traded-away picks can push a keeper to an earlier round; this page shows the base cost only.</p><table><tbody>${rules}</tbody></table></section>`;
     statusEl.textContent = `Live from Sleeper · updated ${new Date().toLocaleString()}`;
     wireStandingsToggle();
+    const consBox = document.getElementById("pm-cons-box");
+    if (consBox) consBox.addEventListener("change", () => { document.getElementById("pm-cons").hidden = !consBox.checked; });
     const allBox = document.getElementById("moves-all");
     if (allBox) allBox.addEventListener("change", () => document.querySelector("ul.moves").classList.toggle("full", allBox.checked));
   }
