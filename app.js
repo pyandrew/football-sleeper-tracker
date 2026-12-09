@@ -297,15 +297,15 @@
       const lastScored = (d.league.settings || {}).last_scored_leg || 0;
       const pStartW = (d.league.settings || {}).playoff_week_start;
       const pts = (round, rid) => { const wk = d.playoffMatchups[round - 1] || []; const x = wk.find((y) => y.roster_id === rid); return x ? x.points : null; };
-      const side = (b, which, round) => {
+      const side = (b, which, round, kind) => {
         const rid = b[which], from = b[which + "_from"];
-        const label = from ? `${from.w ? "Winner" : "Loser"} of semifinal ${from.w || from.l}` : "TBD";
+        const label = from ? `${from.w ? "Winner" : "Loser"} of ${kind} ${from.w || from.l}` : "TBD";
         const final = pStartW + round - 1 <= lastScored;
         return rid ? { rid, name: rid2person[rid], seed: seed[rid], score: final ? pts(round, rid) : null, won: b.w === rid } : { label };
       };
-      const toGames = (br) => (br || []).map((b) => ({ m: b.m, r: b.r, p: b.p, week: pStartW + b.r - 1, a: side(b, "t1", b.r), b: side(b, "t2", b.r), w: b.w, l: b.l }));
-      const games = toGames(d.bracket);
-      const consGames = toGames(d.consolation);
+      const toGames = (br, kind) => (br || []).map((b) => ({ m: b.m, r: b.r, p: b.p, week: pStartW + b.r - 1, a: side(b, "t1", b.r, kind), b: side(b, "t2", b.r, kind), w: b.w, l: b.l }));
+      const games = toGames(d.bracket, "semifinal");
+      const consGames = toGames(d.consolation, "consolation");
       const champ = games.find((g) => g.p === 1), third = games.find((g) => g.p === 3);
       const draft = { 10: champ && champ.w ? rid2person[champ.w] : null, 9: champ && champ.l ? rid2person[champ.l] : null, 7: third && third.w ? rid2person[third.w] : null, 8: third && third.l ? rid2person[third.l] : null };
       playoffs = { games, consGames, champion: champ && champ.w ? rid2person[champ.w] : null, draft, curRound: pRound };
@@ -403,7 +403,7 @@
     const status = p.champion ? `${esc(p.champion)} wins the championship 🏆` : p.curRound >= 1 ? (r2.length && p.curRound >= 2 ? "Week 17 · championship week" : "Week 16 · semifinals") : "Bracket preview";
     const c1 = (p.consGames || []).filter((g) => g.r === 1).sort((a, b) => a.m - b.m);
     const c2 = (p.consGames || []).filter((g) => g.r === 2).sort((a, b) => (a.p || 9) - (b.p || 9));
-    const cons = c1.length ? `<div id="pm-cons" hidden><h3 class="pm-cons-h">Consolation</h3>${bracketGrid(c1, c2, (g) => `Consolation ${g.m}`, (g) => (g.p === 1 ? "5th place" : g.p === 3 ? "7th place" : "Round 2"))}</div>` : "";
+    const cons = c1.length ? `<div id="pm-cons" hidden><h3 class="pm-cons-h">Consolation</h3>${bracketGrid(c1, c2, (g) => `Consolation ${g.m}`, (g) => (g.p === 1 ? "Consolation final" : g.p === 3 ? "Consolation 3rd place" : "Round 2"))}</div>` : "";
     return `<section id="playoffs"><div class="sec-head"><h2>Playoffs</h2><span class="sub">${status}</span>${c1.length ? '<label class="show-all"><input type="checkbox" id="pm-cons-box"> Show consolation</label>' : ""}</div>
       <div class="pm-bracket"><div class="pm-col">${r1.map((g) => card(g, `Semifinal ${g.m}`)).join("")}</div>
       <div class="pm-arrow" aria-hidden="true">›</div>
