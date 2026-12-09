@@ -399,7 +399,7 @@
           <li value="1"><b>Opp Season Avg:</b> the average points per game your remaining opponents have scored this season, against everyone. Not the same as points against, which is what past opponents scored against you.</li>
           ${showF ? '<li value="2"><b>Opp 4 Week Avg:</b> the same, using only their last 4 games, to show who is hot or cold heading into your matchup.</li>' : ""}
         </ol>` : ""}
-        <p class="note">Remaining regular season: week${weeksLeft.includes("–") ? "s" : ""} ${weeksLeft}. ${showS ? "Hard / Avg / Easy = the 3 toughest, middle and 3 easiest schedules by that column. " : ""}${showF ? "🔥 / 🥶 = scoring 10+ pts above / below their season average over the last 4 weeks." : "Schedule difficulty and 🔥 / 🥶 appear once 4 weeks have been played."} Pick a team to see its full schedule.</p>`
+        <p class="note">${showS ? "Hard / Avg / Easy = the 3 toughest, middle and 3 easiest schedules by that column. " : ""}${showF ? "🔥 / 🥶 = scoring 10+ pts above / below their season average over the last 4 weeks." : "Schedule difficulty and 🔥 / 🥶 appear once 4 weeks have been played."} Pick a team to see its full schedule.</p>`
       : `<p class="muted">No regular-season games left.</p>`;
     const one = m.teams.map((t) => {
       const played = t.results.map((r, k) => (r ? `<tr class="sched-played"><td class="num">${k + 1}</td><td>${esc(r.opp)}</td><td><span class="${r.d > 0 ? "up" : r.d < 0 ? "down" : ""}"><b>${r.d > 0 ? "W" : r.d < 0 ? "L" : "T"}</b></span> ${r.pts.toFixed(1)}–${r.oppPts.toFixed(1)}</td></tr>` : "")).join("");
