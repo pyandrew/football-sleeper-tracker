@@ -85,6 +85,13 @@
   section.alerts h2 { color:#fca5a5; font-size:16px; margin-bottom:6px; }
   section.alerts .alert { padding:5px 0; border-top:1px solid rgba(248,113,113,.18); font-size:14px; }
   section.alerts .alert:first-of-type { border-top:0; }
+  .sched-bar { display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin-bottom:10px; font-size:13px; color:var(--muted); }
+  .sched-bar select { background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:5px 8px; font-size:13px; margin-left:6px; }
+  table.sched td { white-space:normal; }
+  .sched-team.rem-only .sched-played { display:none; }
+  .sched-sum { margin:0 0 10px; font-size:14px; }
+  .chip { display:inline-block; font-size:10.5px; padding:0 7px; border-radius:999px; font-weight:600; margin-left:5px; }
+  .chip-hard { background:rgba(248,113,113,.15); color:#fca5a5; } .chip-avg { background:var(--line); color:#c9c9cf; } .chip-easy { background:rgba(74,222,128,.14); color:#86efac; }
   .note { color:var(--muted); font-size:12px; margin:8px 0 0; }
   svg.bump { width:100%; height:auto; display:block; }
   svg.bump .grid { stroke:var(--line); }
@@ -146,8 +153,8 @@
 </header>
 <main id="app"></main>
 <footer>Data comes live from Sleeper each time the page loads. Keeper costs follow the league rules in config.js.</footer>
-<script src="config.js?v=39"></script>
-<script src="app.js?v=39"></script>
+<script src="config.js?v=40"></script>
+<script src="app.js?v=40"></script>
 <button id="to-top" type="button" aria-label="Back to top" title="Back to top">&uarr; Back to top</button>
 <script>
   (function () {

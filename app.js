@@ -46,9 +46,12 @@
     const ls = league.settings || {};
     const lastWeek = Math.min(ls.last_scored_leg || 0, (ls.playoff_week_start || 99) - 1);
     const matchups = await Promise.all(Array.from({ length: lastWeek }, (_, i) => getJSON(`${API}/league/${L}/matchups/${i + 1}`).catch(() => [])));
+    // Remaining regular-season weeks: only the pairings are used (for the Schedule tab).
+    const regLast = (ls.playoff_week_start || 99) - 1;
+    const upcoming = regLast < 30 ? await Promise.all(Array.from({ length: Math.max(0, regLast - lastWeek) }, (_, i) => getJSON(`${API}/league/${L}/matchups/${lastWeek + i + 1}`).catch(() => []))) : [];
     // NFL schedule for this week: who's on a bye and which games haven't kicked off yet.
     const schedule = await getJSON(`https://api.sleeper.com/schedule/nfl/regular/${league.season}`).catch(() => null);
-    return { league, users, rosters, picks, traded, tx, players, matchups, state, schedule, draftYear: draft ? draft.season : "" };
+    return { league, users, rosters, picks, traded, tx, players, matchups, upcoming, state, schedule, draftYear: draft ? draft.season : "" };
   }
 
   function build(d) {
@@ -147,7 +150,7 @@
           st.hi = st.hi == null ? pts : Math.max(st.hi, pts);
           st.lo = st.lo == null ? pts : Math.min(st.lo, pts);
           if (pts > opp) r.w += 1; else if (pts === opp) r.t += 1;
-          st.results[wi] = { d: pts - opp, opp: rid2person[y.roster_id] };
+          st.results[wi] = { d: pts - opp, opp: rid2person[y.roster_id], pts, oppPts: opp };
         }
       }
       for (const x of week) {
@@ -253,6 +256,28 @@
         });
       }
     }
+    // Schedule tab: remaining opponents and how tough they are (season average and last-4-weeks average).
+    const avgOf = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+    const byId = Object.fromEntries(teams.map((t) => [t.id, t]));
+    teams.forEach((t) => {
+      const played = t.results.filter(Boolean).map((r) => r.pts);
+      t.seasonAvg = avgOf(played);
+      t.last4Avg = avgOf(played.slice(-4));
+      t.upcoming = [];
+    });
+    (d.upcoming || []).forEach((week, k) => {
+      const games = {};
+      for (const x of week) if (x.matchup_id != null) (games[x.matchup_id] = games[x.matchup_id] || []).push(x);
+      for (const [a, b] of Object.values(games)) {
+        if (!a || !b || !byId[a.roster_id] || !byId[b.roster_id]) continue;
+        byId[a.roster_id].upcoming.push({ week: d.matchups.length + k + 1, opp: byId[b.roster_id] });
+        byId[b.roster_id].upcoming.push({ week: d.matchups.length + k + 1, opp: byId[a.roster_id] });
+      }
+    });
+    teams.forEach((t) => {
+      t.sosSeason = avgOf(t.upcoming.map((u) => u.opp.seasonAvg).filter((v) => v != null));
+      t.sosLast4 = avgOf(t.upcoming.map((u) => u.opp.last4Avg).filter((v) => v != null));
+    });
     return { teams, recent, weekSummary, alerts, curWeek, season: d.league.season, leagueName: d.league.name, draftYear: d.draftYear, weeks: d.matchups.length, playoffTeams, showME };
   }
 
@@ -291,12 +316,37 @@
         const bg = tie ? "#3a3a40" : won ? shade("#14532d", "#22c55e", k2) : shade("#7f1d1d", "#ef4444", k2);
         const fg = Math.abs(r.d) > 30 ? "#0b1a10" : "#ececee";
         const tip = `${t.person}, week ${k + 1}: ${tie ? "tied" : won ? "beat" : "lost to"} ${r.opp}${tie ? "" : ` by ${Math.abs(r.d).toFixed(1)}`}`;
-        return `<td class="res-cell" style="background:${bg};color:${fg}" data-tip="${esc(tip)}" title="${esc(tip)}">${tie ? "T" : won ? "W" : "L"}</td>`;
+        const score = r.pts != null ? `${t.person} ${r.pts.toFixed(1)} – ${r.oppPts.toFixed(1)} ${r.opp}` : tip;
+        return `<td class="res-cell" style="background:${bg};color:${fg}" data-tip="${esc(tip)}" title="${esc(score)}">${tie ? "T" : won ? "W" : "L"}</td>`;
       }).join("");
       return `<tr><td class="res-name">${esc(t.person)}</td>${cells}<td class="res-rec">${t.w}-${t.l}${t.t ? "-" + t.t : ""}</td></tr>`;
     }).join("");
     return `<div class="scroll"><table class="results">${head}${rows}</table></div><p class="note res-tip">Hover a square for the opponent and margin.</p>
       <div class="res-legend"><span><i style="background:#14532d"></i>Close win</span><span><i style="background:#22c55e"></i>Blowout win</span><span><i style="background:#7f1d1d"></i>Close loss</span><span><i style="background:#ef4444"></i>Blowout loss</span></div>`;
+  }
+
+  // Schedule tab: all teams' remaining difficulty, or one team's full schedule.
+  function scheduleView(m) {
+    const withLeft = m.teams.filter((t) => t.upcoming.length);
+    const rankBy = (k) => { const s = withLeft.filter((t) => t[k] != null).sort((a, b) => b[k] - a[k]); return Object.fromEntries(s.map((t, i) => [t.id, i + 1])); };
+    const rS = rankBy("sosSeason"), rF = rankBy("sosLast4"), n = withLeft.length;
+    const tier = (r) => (!r ? "" : r <= 3 ? '<span class="chip chip-hard">Hard</span>' : r > n - 3 ? '<span class="chip chip-easy">Easy</span>' : '<span class="chip chip-avg">Avg</span>');
+    const form = (o) => (o.seasonAvg == null || o.last4Avg == null ? "" : o.last4Avg - o.seasonAvg >= 10 ? ' <span title="Hot: last 4 weeks 10+ pts above season average">🔥</span>' : o.last4Avg - o.seasonAvg <= -10 ? ' <span title="Cold: last 4 weeks 10+ pts below season average">🥶</span>' : "");
+    const f1 = (v) => (v == null ? "—" : v.toFixed(1));
+    const rec = (t) => `${t.w}-${t.l}${t.t ? "-" + t.t : ""}`;
+    const weeksLeft = withLeft.length ? `${withLeft[0].upcoming[0].week}–${withLeft[0].upcoming[withLeft[0].upcoming.length - 1].week}` : "";
+    const all = withLeft.length
+      ? `<div class="scroll"><table class="sched"><thead><tr><th>Manager</th><th class="num">Opp Season Avg</th><th class="num">Opp 4 Week Avg</th><th>Remaining opponents</th></tr></thead><tbody>${[...withLeft].sort((a, b) => (b.sosLast4 || 0) - (a.sosLast4 || 0)).map((t) => `<tr><td><a href="#team-${t.id}">${esc(t.person)}</a> <span class="sub">${rec(t)}</span></td><td class="num">${f1(t.sosSeason)}${tier(rS[t.id])}</td><td class="num">${f1(t.sosLast4)}${tier(rF[t.id])}</td><td>${t.upcoming.map((u) => `${esc(u.opp.person)}${form(u.opp)}`).join(", ")}</td></tr>`).join("")}</tbody></table></div>
+        <p class="note">Remaining regular season: week${weeksLeft.includes("–") ? "s" : ""} ${weeksLeft}. Hard / Avg / Easy = the 3 toughest, middle and 3 easiest schedules by that column. 🔥 / 🥶 = opponent scoring 10+ pts above / below their season average over the last 4 weeks.</p>`
+      : `<p class="muted">No regular-season games left.</p>`;
+    const one = m.teams.map((t) => {
+      const played = t.results.map((r, k) => (r ? `<tr class="sched-played"><td class="num">${k + 1}</td><td>${esc(r.opp)}</td><td><span class="${r.d > 0 ? "up" : r.d < 0 ? "down" : ""}"><b>${r.d > 0 ? "W" : r.d < 0 ? "L" : "T"}</b></span> ${r.pts.toFixed(1)}–${r.oppPts.toFixed(1)}</td></tr>` : "")).join("");
+      const next = t.upcoming.map((u) => `<tr><td class="num">${u.week}</td><td>${esc(u.opp.person)}${form(u.opp)}</td><td class="sub">${rec(u.opp)} · ${f1(u.opp.seasonAvg)} season / ${f1(u.opp.last4Avg)} last 4</td></tr>`).join("");
+      const head = t.upcoming.length ? `<p class="sched-sum"><b>${esc(t.person)}</b> (${rec(t)}) · remaining opponents average <b>${f1(t.sosSeason)}</b> this season ${tier(rS[t.id])} and <b>${f1(t.sosLast4)}</b> over their last 4 weeks ${tier(rF[t.id])}</p>` : `<p class="sched-sum"><b>${esc(t.person)}</b> (${rec(t)}) · regular season complete</p>`;
+      return `<div class="sched-team" data-team="${t.id}" hidden>${head}<div class="scroll"><table class="sched"><thead><tr><th class="num">Wk</th><th>Opponent</th><th>Result / opponent form</th></tr></thead><tbody>${played}${next}</tbody></table></div></div>`;
+    }).join("");
+    return `<div class="sched-bar"><label>Team <select id="sched-team"><option value="">All teams</option>${m.teams.map((t) => `<option value="${t.id}">${esc(t.person)}</option>`).join("")}</select></label><label class="show-all" id="sched-rem-wrap" hidden><input type="checkbox" id="sched-rem" checked> Remaining games only</label></div>
+      <div class="sched-all">${all}</div>${one}`;
   }
 
   function wireStandingsToggle() {
@@ -339,6 +389,17 @@
       });
       g.addEventListener("mouseleave", () => { if (!g.classList.contains("active")) clearRecs(); });
     });
+    const selT = sec.querySelector("#sched-team"), rem = sec.querySelector("#sched-rem");
+    if (selT) {
+      const update = () => {
+        const id = selT.value;
+        sec.querySelector(".sched-all").hidden = !!id;
+        sec.querySelector("#sched-rem-wrap").hidden = !id;
+        sec.querySelectorAll(".sched-team").forEach((el) => { el.hidden = el.dataset.team !== id; el.classList.toggle("rem-only", rem.checked); });
+      };
+      selT.addEventListener("change", update);
+      rem.addEventListener("change", update);
+    }
     const tip = sec.querySelector(".res-tip"), def = tip && tip.textContent;
     sec.querySelectorAll(".res-cell[data-tip]").forEach((c) => {
       c.addEventListener("mouseenter", () => { tip.textContent = c.dataset.tip; });
@@ -398,7 +459,7 @@
       <nav class="teams"><div class="nav-row">${nav}<span class="sep sep-main" aria-hidden="true"></span><a class="info" href="#rules">Keeper rules</a><span class="sep" aria-hidden="true"></span><a class="info" href="rules.html">Full league rules</a><span class="sep" aria-hidden="true"></span><a class="info" href="https://ordinarygentlemen.pages.dev/">League history</a></div></nav>
       ${m.alerts.length ? `<section class="alerts"><h2>Lineup alerts <span class="sub">· Week ${m.curWeek}</span></h2>${m.alerts.map((a) => `<div class="alert"><b>${esc(a.who)}</b> ${a.text}</div>`).join("")}</section>` : ""}
       <section id="standings">
-        <div class="sec-head"><h2>Standings</h2>${bump ? `<div class="seg" role="tablist"><button type="button" class="on" data-view="table">Table</button><button type="button" data-view="chart">By week</button><button type="button" data-view="results">Results</button></div>` : ""}</div>
+        <div class="sec-head"><h2>Standings</h2>${bump ? `<div class="seg" role="tablist"><button type="button" class="on" data-view="table">Table</button><button type="button" data-view="chart">By week</button><button type="button" data-view="results">Results</button><button type="button" data-view="schedule">Schedule</button></div>` : ""}</div>
         <div data-pane="table"><div class="scroll"><table class="standings"><thead><tr><th class="num c-rank">#</th><th class="c-mgr">Manager</th><th class="c-team">Team</th><th class="num">Record</th>${m.showME ? '<th class="num" title="Magic / elimination number">M/E #<sup class="fn">1</sup></th>' : ""}<th class="num">Diff</th><th class="num">Avg (low–high)</th><th class="num c-bench">Bench pts<sup class="fn">2</sup></th><th class="num c-left">Pts left on bench<sup class="fn">3</sup></th><th class="num">Luck<sup class="fn">4</sup></th></tr></thead><tbody>${standings}</tbody></table></div>
         <p class="note mk-legend"><span><b class="mk mk-s">*</b>Clinched top seed</span><span><b class="mk mk-x">X</b>Clinched playoff spot</span><span><b class="mk mk-e">E</b>Eliminated</span></p>
         <ol class="footnotes">
@@ -409,6 +470,7 @@
         </ol></div>
         ${bump ? `<div data-pane="chart" hidden>${bump}<p class="note">Rank after each week, by record then points for. Hover or tap a line to see that team's record each week.</p></div>` : ""}
         ${bump ? `<div data-pane="results" hidden>${resultsGrid(m)}</div>` : ""}
+        ${bump ? `<div data-pane="schedule" hidden>${scheduleView(m)}</div>` : ""}
       </section>
       <section id="moves"><div class="sec-head"><h2>Recent moves</h2>${hasOld ? '<label class="show-all"><input type="checkbox" id="moves-all"> Show full season</label>' : ""}</div><ul class="moves">${recent || "<li class='muted'>No moves yet.</li>"}</ul></section>
       ${teamSections}
