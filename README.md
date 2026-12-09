@@ -83,7 +83,9 @@ Every trade, waiver claim and free-agent pickup this season, grouped by week wit
 - **Week dividers:** a green divider marks each week. Each finished week has a summary line: total moves, the count of each type, the busiest manager, and the biggest waiver bid.
 
 ### Team sections
-One section per team, with the manager, team name, record and Sleeper username. The years in the examples below are from the 2026 season; all of them roll forward each season.
+One section per team, with the manager, team name, record and Sleeper username, plus draft badges:
+- **This season's draft slot** (solid grey), e.g. "2026 draft: pick 7". It's read from the league's newest completed Sleeper draft and stays up until the next draft. In a snake draft it's the 1st-round position.
+- **Next season's position** (dashed), once it's known: "lottery (picks 1–6)" once a team is eliminated, "picks 7–10, set by the playoffs" once it clinches, and the exact pick once the final is played (teal), e.g. "pick 10 · Champion 👑". The years in the examples below are from the 2026 season; all of them roll forward each season.
 
 **Roster table:** every rostered player, defenses included.
 
