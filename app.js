@@ -292,6 +292,7 @@
     });
     // Playoff bracket model: seeds from final standings, scores only once a playoff week is final.
     let playoffs = null;
+    const draftSlot = {}; // roster_id -> [pick, label], once the playoffs are decided
     if (d.bracket && d.bracket.length) {
       const seed = Object.fromEntries(teams.map((t, i) => [t.id, i + 1]));
       const lastScored = (d.league.settings || {}).last_scored_leg || 0;
@@ -308,8 +309,22 @@
       const consGames = toGames(d.consolation, "consolation");
       const champ = games.find((g) => g.p === 1), third = games.find((g) => g.p === 3);
       const draft = { 10: champ && champ.w ? rid2person[champ.w] : null, 9: champ && champ.l ? rid2person[champ.l] : null, 7: third && third.w ? rid2person[third.w] : null, 8: third && third.l ? rid2person[third.l] : null };
+      if (champ && champ.w) { draftSlot[champ.w] = [10, "Champion 👑"]; draftSlot[champ.l] = [9, "Runner-up"]; }
+      if (third && third.w) { draftSlot[third.w] = [7, "3rd place"]; draftSlot[third.l] = [8, "4th place"]; }
       playoffs = { games, consGames, champion: champ && champ.w ? rid2person[champ.w] : null, draft, curRound: pRound };
     }
+    // Next season's draft position badge: playoff teams get picks 7-10 (exact once the final is played),
+    // everyone else is in the lottery for picks 1-6. Follows the playoff marks until the regular season ends.
+    const regOver = left === 0;
+    const nextSeason = Number(d.league.season) + 1;
+    teams.forEach((t, i) => {
+      const slot = draftSlot[t.id];
+      const inPlayoffs = regOver ? i < playoffTeams : t.mark === "X" || t.mark === "*";
+      const out = regOver ? i >= playoffTeams : t.mark === "E";
+      t.draftBadge = slot ? { text: `${nextSeason} draft: pick ${slot[0]} · ${slot[1]}`, exact: true }
+        : inPlayoffs ? { text: `${nextSeason} draft: picks 7–10, set by the playoffs` }
+        : out ? { text: `${nextSeason} draft: lottery (picks 1–6)` } : null;
+    });
     return { teams, recent, weekSummary, alerts, curWeek, playoffs, season: d.league.season, leagueName: d.league.name, draftYear: d.draftYear, weeks: d.matchups.length, playoffTeams, showME };
   }
 
@@ -409,7 +424,6 @@
       <div class="pm-arrow" aria-hidden="true">›</div>
       <div class="pm-col">${r2.map((g) => card(g, title2(g))).join("")}</div></div>
       ${cons}
-      <div class="pm-draft"><h3>2027 draft order</h3><div class="pm-slots">${[1, 2, 3, 4, 5, 6].map((n) => slot(n, "Lottery")).join("")}${slot(7, "3rd place")}${slot(8, "4th place")}${slot(9, "Runner-up")}${slot(10, "Champion")}</div></div>
     </section>`;
   }
 
@@ -496,7 +510,7 @@
     };
     const teamSections = m.teams.map((t) => `
       <section class="team" id="team-${t.id}">
-        <h2>${esc(t.person)} <span class="sub">${esc(t.team)} · ${t.w}-${t.l}${t.t ? "-" + t.t : ""} · @${esc(t.user)}</span></h2>
+        <h2>${esc(t.person)} <span class="sub">${esc(t.team)} · ${t.w}-${t.l}${t.t ? "-" + t.t : ""} · @${esc(t.user)}</span>${t.draftBadge ? ` <span class="draft-badge${t.draftBadge.exact ? " exact" : ""}">${esc(t.draftBadge.text)}</span>` : ""}</h2>
         <div class="scroll"><table>
           <thead><tr><th>Player</th><th>Pos</th><th>How acquired</th><th class="num">Drafted</th>${C.keeperSeasons.map((s, i) => `<th class="num">${s}</th>`).join("")}</tr></thead>
           <tbody>${t.rows.map((r) => `<tr><td>${esc(r.name)}${r.team && r.pos !== "DEF" ? `<span class="nfl">${esc(r.team)}</span>` : ""}${r.ir ? ' <span class="tag">IR</span>' : ""}</td><td><span class="pos pos-${esc(r.pos)}">${esc(r.pos)}</span></td><td>${esc(r.how)}</td><td class="num">${r.rd === "FA" ? `Undrafted<span class="keep-n">${esc(m.season)}</span>` : `${ordinal(r.rd)}<span class="keep-n">${esc(m.draftYear)}</span>`}</td>${r.costs.map((c, i) => costCell(c, i, r)).join("")}</tr>`).join("")}</tbody>
