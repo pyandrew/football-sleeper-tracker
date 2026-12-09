@@ -35,6 +35,13 @@ A red banner just above the standings. It scrolls with the page and isn't pinned
 
 A starter only counts while his game hasn't kicked off. Problems found after kickoff aren't shown, and neither are open roster spots. The banner hides when nothing needs fixing. Injury statuses come from Sleeper's player list, which each browser refreshes hourly, and bye weeks and kickoff status come from Sleeper's NFL schedule.
 
+### Playoffs
+Appears automatically from the first playoff week (week 16), between the lineup alerts and the standings, and stays up after the final. Add `?playoffs` to the address to preview it early.
+- **Bracket:** the 4-team winners bracket from Sleeper, with the semifinals in week 16 and the Championship 🏆 plus the 3rd-place game in week 17. During a week the matchups show without scores; each final score appears once that week is over. Live scoring stays in Sleeper.
+- **Show consolation:** a checkbox reveals Sleeper's consolation bracket (seeds 7–10). It's hidden by default.
+- **2027 draft order:** slots 1–6 show "Lottery", and 7–10 fill in with names as results come in (3rd place, 4th place, runner-up, champion).
+- **Lineup alerts:** during the playoffs they only cover teams with a bracket game that week, and they switch off after the final.
+
 ### Standings
 Three views, switched with the **Table / By week / Results** buttons.
 
