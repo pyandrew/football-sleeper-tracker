@@ -63,7 +63,12 @@ Three views, switched with the **Table / By week / Results** buttons.
 - One coloured line per team, with the dashed playoff line. Each team's current record is shown next to its name on the right.
 - Hovering (or tapping on a phone) a line highlights it, fades the others, and labels each earlier week's dot with that team's record at the time. The labels only exist while the line is selected, so the chart stays clean otherwise.
 
-**Results:** a grid with one row per team and one column per week. Each square is a W or L, shaded darker for close games and brighter for blowouts (full colour at a 60+ point margin). Hovering or tapping a square shows the opponent and margin, e.g. "Andrew R, week 1: beat Richard by 9.0". Each row ends with the team's record.
+**Results:** a grid with one row per team and one column per week. Each square is a W or L, shaded darker for close games and brighter for blowouts (full colour at a 60+ point margin). Hovering or tapping a square shows the opponent and margin in the line under the grid, e.g. "Andrew R, week 1: beat Richard by 9.0", and the hover tooltip shows the score, e.g. "Andrew R 154.6 – 145.6 Richard". Each row ends with the team's record.
+
+**Schedule:** remaining regular-season schedule difficulty.
+- **All teams:** each team's remaining opponents' average points per game, as **Opp Season Avg** and **Opp 4 Week Avg** (their last 4 games). Each column is tagged Hard (3 toughest), Avg or Easy (3 easiest), and teams are sorted hardest first by the 4-week column. Each team's next 5 opponents are listed (+N more), with 🔥 for an opponent scoring 10+ points above their season average over the last 4 weeks, or 🥶 for 10+ below.
+- **One team:** pick a team to see its season: results and scores for played weeks, then remaining opponents with their record and averages. A **Remaining games only** checkbox hides the played weeks.
+- **Early season:** the averages, tags and 🔥/🥶 only appear once 4 weeks have been played. Before then, the tab just lists each team's next opponents.
 
 ### Recent moves
 Every trade, waiver claim and free-agent pickup this season, grouped by week with the newest first. Each move shows who got which players and picks and who was dropped.
