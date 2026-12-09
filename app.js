@@ -334,14 +334,14 @@
     const form = (o) => (o.seasonAvg == null || o.last4Avg == null ? "" : o.last4Avg - o.seasonAvg >= 10 ? ' <span title="Hot: last 4 weeks 10+ pts above season average">🔥</span>' : o.last4Avg - o.seasonAvg <= -10 ? ' <span title="Cold: last 4 weeks 10+ pts below season average">🥶</span>' : "");
     const f1 = (v) => (v == null ? "—" : v.toFixed(1));
     const rec = (t) => `${t.w}-${t.l}${t.t ? "-" + t.t : ""}`;
-    // Early season: the season average needs 1 game played, the 4-week average (and hot/cold) needs 4.
-    const showS = m.weeks >= 1, showF = m.weeks >= 4;
+    // Early season: both averages (and hot/cold) only appear once 4 weeks have been played.
+    const showS = m.weeks >= 4, showF = m.weeks >= 4;
     const formOn = (o) => (showF ? form(o) : "");
     const NEXT = 5;
     const weeksLeft = withLeft.length ? `${withLeft[0].upcoming[0].week}–${withLeft[0].upcoming[withLeft[0].upcoming.length - 1].week}` : "";
     const all = withLeft.length
       ? `<div class="scroll"><table class="sched"><thead><tr><th>Manager</th>${showS ? '<th class="num">Opp Season Avg</th>' : ""}${showF ? '<th class="num">Opp 4 Week Avg</th>' : ""}<th>${withLeft.some((t) => t.upcoming.length > NEXT) ? "Next opponents" : "Remaining opponents"}</th></tr></thead><tbody>${[...withLeft].sort((a, b) => (showF ? (b.sosLast4 || 0) - (a.sosLast4 || 0) : (b.sosSeason || 0) - (a.sosSeason || 0))).map((t) => `<tr><td><a href="#team-${t.id}">${esc(t.person)}</a> <span class="sub">${rec(t)}</span></td>${showS ? `<td class="num">${f1(t.sosSeason)}${tier(rS[t.id])}</td>` : ""}${showF ? `<td class="num">${f1(t.sosLast4)}${tier(rF[t.id])}</td>` : ""}<td>${t.upcoming.slice(0, NEXT).map((u) => `${esc(u.opp.person)}${formOn(u.opp)}`).join(", ")}${t.upcoming.length > NEXT ? ` <span class="sub">+${t.upcoming.length - NEXT} more</span>` : ""}</td></tr>`).join("")}</tbody></table></div>
-        <p class="note">Remaining regular season: week${weeksLeft.includes("–") ? "s" : ""} ${weeksLeft}. ${showS ? "Hard / Avg / Easy = the 3 toughest, middle and 3 easiest schedules by that column. " : ""}${showF ? "🔥 / 🥶 = opponent scoring 10+ pts above / below their season average over the last 4 weeks." : showS ? "Opp 4 Week Avg and 🔥 / 🥶 appear once 4 weeks have been played." : ""} Pick a team to see its full schedule.</p>`
+        <p class="note">Remaining regular season: week${weeksLeft.includes("–") ? "s" : ""} ${weeksLeft}. ${showS ? "Hard / Avg / Easy = the 3 toughest, middle and 3 easiest schedules by that column. " : ""}${showF ? "🔥 / 🥶 = opponent scoring 10+ pts above / below their season average over the last 4 weeks." : "Schedule difficulty and 🔥 / 🥶 appear once 4 weeks have been played."} Pick a team to see its full schedule.</p>`
       : `<p class="muted">No regular-season games left.</p>`;
     const one = m.teams.map((t) => {
       const played = t.results.map((r, k) => (r ? `<tr class="sched-played"><td class="num">${k + 1}</td><td>${esc(r.opp)}</td><td><span class="${r.d > 0 ? "up" : r.d < 0 ? "down" : ""}"><b>${r.d > 0 ? "W" : r.d < 0 ? "L" : "T"}</b></span> ${r.pts.toFixed(1)}–${r.oppPts.toFixed(1)}</td></tr>` : "")).join("");
