@@ -59,7 +59,10 @@
     const consolation = inPlayoffs ? await getJSON(`${API}/league/${L}/losers_bracket`).catch(() => null) : null;
     const pWeeks = bracket ? Math.max(1, ...bracket.map((b) => b.r || 1)) : 0;
     const playoffMatchups = bracket ? await Promise.all(Array.from({ length: pWeeks }, (_, i) => getJSON(`${API}/league/${L}/matchups/${pStart + i}`).catch(() => []))) : [];
-    return { league, users, rosters, picks, traded, tx, players, matchups, upcoming, state, schedule, bracket, consolation, playoffMatchups, forcePlayoffs, draftYear: draft ? draft.season : "" };
+    // This season's draft order (newest completed draft), shown in each team header until the next draft.
+    const doneDrafts = drafts.filter((x) => x.status === "complete" && x.draft_order).sort((a, b) => Number(b.season) - Number(a.season));
+    const curDraft = doneDrafts[0] ? { season: doneDrafts[0].season, order: doneDrafts[0].draft_order } : null;
+    return { league, users, rosters, picks, traded, tx, players, matchups, upcoming, state, schedule, curDraft, bracket, consolation, playoffMatchups, forcePlayoffs, draftYear: draft ? draft.season : "" };
   }
 
   function build(d) {
@@ -122,7 +125,7 @@
       }
       const s = r.settings || {};
       return {
-        id: r.roster_id, person: person(r), team: teamName(r), noName: !(((userById[r.owner_id] || {}).metadata || {}).team_name), user: (userById[r.owner_id] || {}).display_name || "",
+        id: r.roster_id, owner: r.owner_id, person: person(r), team: teamName(r), noName: !(((userById[r.owner_id] || {}).metadata || {}).team_name), user: (userById[r.owner_id] || {}).display_name || "",
         w: s.wins || 0, l: s.losses || 0, t: s.ties || 0, pf: (s.fpts || 0) + (s.fpts_decimal || 0) / 100,
         rows, pickRows
       };
@@ -325,6 +328,10 @@
         : inPlayoffs ? { text: `${nextSeason} draft: picks 7–10, set by the playoffs` }
         : out ? { text: `${nextSeason} draft: lottery (picks 1–6)` } : null;
     });
+    teams.forEach((t) => {
+      const slot = d.curDraft && d.curDraft.order[t.owner];
+      t.curDraftBadge = slot ? `${d.curDraft.season} draft: pick ${slot}` : null;
+    });
     return { teams, recent, weekSummary, alerts, curWeek, playoffs, season: d.league.season, leagueName: d.league.name, draftYear: d.draftYear, weeks: d.matchups.length, playoffTeams, showME };
   }
 
@@ -510,7 +517,7 @@
     };
     const teamSections = m.teams.map((t) => `
       <section class="team" id="team-${t.id}">
-        <h2>${esc(t.person)} <span class="sub">${esc(t.team)} · ${t.w}-${t.l}${t.t ? "-" + t.t : ""} · @${esc(t.user)}</span>${t.draftBadge ? ` <span class="draft-badge${t.draftBadge.exact ? " exact" : ""}">${esc(t.draftBadge.text)}</span>` : ""}</h2>
+        <h2>${esc(t.person)} <span class="sub">${esc(t.team)} · ${t.w}-${t.l}${t.t ? "-" + t.t : ""} · @${esc(t.user)}</span>${t.curDraftBadge ? ` <span class="draft-badge cur">${esc(t.curDraftBadge)}</span>` : ""}${t.draftBadge ? ` <span class="draft-badge${t.draftBadge.exact ? " exact" : ""}">${esc(t.draftBadge.text)}</span>` : ""}</h2>
         <div class="scroll"><table>
           <thead><tr><th>Player</th><th>Pos</th><th>How acquired</th><th class="num">Drafted</th>${C.keeperSeasons.map((s, i) => `<th class="num">${s}</th>`).join("")}</tr></thead>
           <tbody>${t.rows.map((r) => `<tr><td>${esc(r.name)}${r.team && r.pos !== "DEF" ? `<span class="nfl">${esc(r.team)}</span>` : ""}${r.ir ? ' <span class="tag">IR</span>' : ""}</td><td><span class="pos pos-${esc(r.pos)}">${esc(r.pos)}</span></td><td>${esc(r.how)}</td><td class="num">${r.rd === "FA" ? `Undrafted<span class="keep-n">${esc(m.season)}</span>` : `${ordinal(r.rd)}<span class="keep-n">${esc(m.draftYear)}</span>`}</td>${r.costs.map((c, i) => costCell(c, i, r)).join("")}</tr>`).join("")}</tbody>
