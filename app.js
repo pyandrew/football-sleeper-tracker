@@ -412,9 +412,10 @@
       const head = t.upcoming.length ? `<p class="sched-sum"><b>${esc(t.person)}</b>${formOn(t)} (${rec(t)})${showS ? ` · remaining opponents average <b>${f1(t.sosSeason)}</b> this season ${tier(rS[t.id])}` : ` · ${t.upcoming.length} games left`}${showF ? ` and <b>${f1(t.sosLast4)}</b> over their last 4 weeks ${tier(rF[t.id])}` : ""}</p>` : `<p class="sched-sum"><b>${esc(t.person)}</b>${formOn(t)} (${rec(t)}) · regular season complete</p>`;
       return `<div class="sched-team" data-team="${t.id}" hidden>${head}<div class="scroll"><table class="sched"><thead><tr><th class="num">Wk</th><th>Opponent</th><th>Result / opponent form</th></tr></thead><tbody>${played}${next}</tbody></table></div></div>`;
     }).join("");
-    return `<div class="sched-bar"><label>Team <select id="sched-team"><option value="">All teams</option>${m.teams.map((t) => `<option value="${t.id}">${esc(t.person)}</option>`).join("")}</select></label><label class="show-all" id="sched-rem-wrap" hidden><input type="checkbox" id="sched-rem" checked> Remaining games only</label></div>
-      <div class="sched-all">${all}</div>${one}`;
+    return `<div class="sched-all">${all}</div>${one}`;
   }
+  // Schedule controls live in the Standings header row (shown only on the Schedule tab), so switching tabs doesn't shift the table.
+  const scheduleControls = (m) => `<div class="sched-bar" id="sched-bar" hidden><label>Team <select id="sched-team"><option value="">All teams</option>${m.teams.map((t) => `<option value="${t.id}">${esc(t.person)}</option>`).join("")}</select></label><label class="show-all" id="sched-rem-wrap" hidden><input type="checkbox" id="sched-rem" checked> Remaining games only</label></div>`;
 
   // Playoffs: winners bracket only. Scores appear once a playoff week is final; live scoring stays in Sleeper.
   function playoffsView(p) {
@@ -445,6 +446,8 @@
     sec.querySelectorAll(".seg button").forEach((btn) => btn.addEventListener("click", () => {
       sec.querySelectorAll(".seg button").forEach((b) => b.classList.toggle("on", b === btn));
       sec.querySelectorAll("[data-pane]").forEach((p) => { p.hidden = p.dataset.pane !== btn.dataset.view; });
+      const bar = sec.querySelector("#sched-bar");
+      if (bar) bar.hidden = btn.dataset.view !== "schedule";
     }));
     // Records at each dot appear only while that team's line is hovered; they don't exist otherwise.
     const svg = sec.querySelector("svg.bump");
@@ -550,7 +553,7 @@
       ${m.alerts.length ? `<section class="alerts"><h2>Lineup alerts <span class="sub">· Week ${m.curWeek}</span></h2>${m.alerts.map((a) => `<div class="alert"><b>${esc(a.who)}</b> ${a.text}</div>`).join("")}</section>` : ""}
       ${m.playoffs ? playoffsView(m.playoffs) : ""}
       <section id="standings">
-        <div class="sec-head"><h2>Standings</h2>${bump ? `<div class="seg" role="tablist"><button type="button" class="on" data-view="table">Table</button><button type="button" data-view="chart">By week</button><button type="button" data-view="results">Results</button><button type="button" data-view="schedule">Schedule</button></div>` : ""}</div>
+        <div class="sec-head"><h2>Standings</h2>${bump ? scheduleControls(m) : ""}${bump ? `<div class="seg" role="tablist"><button type="button" class="on" data-view="table">Table</button><button type="button" data-view="chart">By week</button><button type="button" data-view="results">Results</button><button type="button" data-view="schedule">Schedule</button></div>` : ""}</div>
         <div data-pane="table"><div class="scroll"><table class="standings"><thead><tr><th class="num c-rank">#</th><th class="c-mgr">Manager</th><th class="c-team">Team</th><th class="num">Record</th>${m.showME ? '<th class="num" title="Magic / elimination number">M/E #<sup class="fn">1</sup></th>' : ""}<th class="num">Diff</th><th class="num">Avg (low–high)</th><th class="num c-bench">Bench pts<sup class="fn">2</sup></th><th class="num c-left">Pts left on bench<sup class="fn">3</sup></th><th class="num">Luck<sup class="fn">4</sup></th></tr></thead><tbody>${standings}</tbody></table></div>
         <p class="note mk-legend"><span><b class="mk mk-s">*</b>Clinched top seed</span><span><b class="mk mk-x">X</b>Clinched playoff spot</span><span><b class="mk mk-e">E</b>Eliminated</span>${m.weeks >= 4 ? "<span>🔥 / 🥶 Last 4 weeks 10+ pts above / below season average</span>" : ""}</p>
         <ol class="footnotes">
