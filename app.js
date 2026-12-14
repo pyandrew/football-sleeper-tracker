@@ -328,6 +328,11 @@
         : inPlayoffs ? { text: `${nextSeason} draft: picks 7–10, set by the playoffs` }
         : out ? { text: `${nextSeason} draft: lottery (picks 1–6)` } : null;
     });
+    // Form: 🔥 / 🥶 when a team's last 4 games average 10+ pts above / below its season average (from week 5).
+    teams.forEach((t) => {
+      const diff = d.matchups.length >= 4 && t.seasonAvg != null && t.last4Avg != null ? t.last4Avg - t.seasonAvg : 0;
+      t.form = diff >= 10 ? "hot" : diff <= -10 ? "cold" : "";
+    });
     teams.forEach((t) => {
       const slot = d.curDraft && d.curDraft.order[t.owner];
       t.curDraftBadge = slot ? `${d.curDraft.season} draft: pick ${slot}` : null;
@@ -505,7 +510,7 @@
     const played = m.teams.filter((t) => t.g);
     const benchVals = played.map((t) => t.bench), leftVals = played.map((t) => t.left);
     const withRank = (v, vals, hi) => { const r = rankOf(vals, v, hi); return `${f1(v)}<span class="rk${r === 1 ? " top" : ""}">${ordinal(r)}</span>`; };
-    const standings = m.teams.map((t, i) => `<tr${i === m.playoffTeams - 1 ? ' class="cut"' : ""}><td class="num c-rank">${i + 1}</td><td class="c-mgr"><span class="mk mk-${{ "*": "s", X: "x", E: "e" }[t.mark] || "n"}">${t.mark}</span><a href="#team-${t.id}">${esc(t.person)}</a></td><td class="c-team">${t.noName ? `<span class="noname" tabindex="0" title="Booo, set a team name">${esc(t.team)}</span>` : esc(t.team)}</td><td class="num">${t.w}-${t.l}${t.t ? "-" + t.t : ""}</td>${m.showME ? `<td class="num">${t.me.kind === "magic" ? `<span class="me-m">${t.me.n <= 0 ? "X" : t.me.n}</span>` : `<span class="${t.me.n <= 0 ? "me-x" : "me-e"}">${t.me.n <= 0 ? "E" : t.me.n}</span>`}</td>` : ""}<td class="num">${signed(t.g ? t.pf - t.pa : null)}</td><td class="num">${t.g ? `${f1(t.pf / t.g)}<span class="range">${f1(t.lo)}–${f1(t.hi)}</span>` : "—"}</td><td class="num c-bench">${t.g ? withRank(t.bench, benchVals, true) : "—"}</td><td class="num c-left">${t.g ? withRank(t.left, leftVals, false) : "—"}</td><td class="num">${signed(t.g ? t.w + t.t / 2 - t.expW : null)}</td></tr>`).join("");
+    const standings = m.teams.map((t, i) => `<tr${i === m.playoffTeams - 1 ? ' class="cut"' : ""}><td class="num c-rank">${i + 1}</td><td class="c-mgr"><span class="mk mk-${{ "*": "s", X: "x", E: "e" }[t.mark] || "n"}">${t.mark}</span><a href="#team-${t.id}">${esc(t.person)}</a>${t.form === "hot" ? ' <span title="Hot: last 4 weeks 10+ pts above season average">🔥</span>' : t.form === "cold" ? ' <span title="Cold: last 4 weeks 10+ pts below season average">🥶</span>' : ""}</td><td class="c-team">${t.noName ? `<span class="noname" tabindex="0" title="Booo, set a team name">${esc(t.team)}</span>` : esc(t.team)}</td><td class="num">${t.w}-${t.l}${t.t ? "-" + t.t : ""}</td>${m.showME ? `<td class="num">${t.me.kind === "magic" ? `<span class="me-m">${t.me.n <= 0 ? "X" : t.me.n}</span>` : `<span class="${t.me.n <= 0 ? "me-x" : "me-e"}">${t.me.n <= 0 ? "E" : t.me.n}</span>`}</td>` : ""}<td class="num">${signed(t.g ? t.pf - t.pa : null)}</td><td class="num">${t.g ? `${f1(t.pf / t.g)}<span class="range">${f1(t.lo)}–${f1(t.hi)}</span>` : "—"}</td><td class="num c-bench">${t.g ? withRank(t.bench, benchVals, true) : "—"}</td><td class="num c-left">${t.g ? withRank(t.left, leftVals, false) : "—"}</td><td class="num">${signed(t.g ? t.w + t.t / 2 - t.expW : null)}</td></tr>`).join("");
     const bump = rankChart(m);
     const POS_ORDER = ["QB", "RB", "WR", "TE", "K", "DEF"];
     const posSummary = (rows) => {
@@ -547,7 +552,7 @@
       <section id="standings">
         <div class="sec-head"><h2>Standings</h2>${bump ? `<div class="seg" role="tablist"><button type="button" class="on" data-view="table">Table</button><button type="button" data-view="chart">By week</button><button type="button" data-view="results">Results</button><button type="button" data-view="schedule">Schedule</button></div>` : ""}</div>
         <div data-pane="table"><div class="scroll"><table class="standings"><thead><tr><th class="num c-rank">#</th><th class="c-mgr">Manager</th><th class="c-team">Team</th><th class="num">Record</th>${m.showME ? '<th class="num" title="Magic / elimination number">M/E #<sup class="fn">1</sup></th>' : ""}<th class="num">Diff</th><th class="num">Avg (low–high)</th><th class="num c-bench">Bench pts<sup class="fn">2</sup></th><th class="num c-left">Pts left on bench<sup class="fn">3</sup></th><th class="num">Luck<sup class="fn">4</sup></th></tr></thead><tbody>${standings}</tbody></table></div>
-        <p class="note mk-legend"><span><b class="mk mk-s">*</b>Clinched top seed</span><span><b class="mk mk-x">X</b>Clinched playoff spot</span><span><b class="mk mk-e">E</b>Eliminated</span></p>
+        <p class="note mk-legend"><span><b class="mk mk-s">*</b>Clinched top seed</span><span><b class="mk mk-x">X</b>Clinched playoff spot</span><span><b class="mk mk-e">E</b>Eliminated</span>${m.weeks >= 4 ? "<span>🔥 / 🥶 Last 4 weeks 10+ pts above / below season average</span>" : ""}</p>
         <ol class="footnotes">
           ${m.showME ? `<li value="1"><b>M/E #:</b> <span class="me-m">green</span> = your wins (or losses by the first team out) until you clinch; <span class="me-e">orange</span> = your losses (or wins by the ${ordinal(m.playoffTeams)}-place team) until you're out. Both teams' results count, so it can be higher than your games left.</li>` : ""}
           <li value="2" class="bench-note"><b>Bench pts:</b> total points scored by players on the bench.</li>
