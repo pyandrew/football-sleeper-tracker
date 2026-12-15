@@ -27,6 +27,13 @@ Dark mode only, styled to match Sleeper.
   - After a divider: plain links to **Keeper rules**, **Full league rules** (`rules.html`) and **League history** (the league's separate history site, built from its ESPN years).
 - A floating **↑ Back to top** button appears after scrolling down.
 
+### Score ticker
+A strip of this week's matchups just under the top bar, above the lineup alerts. It runs through the regular season and playoffs.
+- **Upcoming:** every game shows 0.0–0.0 until the week's first NFL game kicks off. Projections stay in Sleeper.
+- **Live:** actual scores from Sleeper. Each team shows "N left" while it has starters still to play, and each card shows the leader and margin, then "Final" once both sides are done.
+- **Order:** closest game first, labelled "Nail-biters first".
+- **Updates:** new scores on each page reload. There's no auto-refresh.
+
 ### Lineup alerts
 A red banner just above the standings. It scrolls with the page and isn't pinned. It calls out starting-lineup problems that can still be fixed in the current regular-season week:
 - an empty starting slot
