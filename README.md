@@ -31,7 +31,7 @@ Dark mode only, styled to match Sleeper.
 A strip of this week's matchups just under the top bar, above the lineup alerts. It runs through the regular season and playoffs.
 - **Upcoming:** every game shows 0.0–0.0 until the week's first NFL game kicks off. Projections stay in Sleeper.
 - **Live:** actual scores from Sleeper. Each team shows "N left" while it has starters still to play, and each card shows the leader and margin, then "Final" once both sides are done.
-- **Order:** closest game first, labelled "Nail-biters first".
+- **Order:** games still in progress first, then finished ones, closest margin first within each group ("Nail-biters first").
 - **Updates:** new scores on each page reload. There's no auto-refresh.
 
 ### Lineup alerts
