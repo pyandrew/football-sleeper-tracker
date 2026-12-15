@@ -354,8 +354,7 @@
       const side = (x) => {
         const starters = (x.starters || []).filter((id) => id && id !== "0");
         const left = starters.filter((id) => { const team = P(id)[2] || id; return status[team] && status[team] !== "complete"; }).length;
-        const first = starters.map((id) => gameDate[P(id)[2] || id]).filter(Boolean).sort()[0] || null;
-        return { name: rid2person[x.roster_id], score: x.points || 0, left, first, seasonPF: (teams.find((t) => t.id === x.roster_id) || {}).pf || 0 };
+        return { name: rid2person[x.roster_id], score: x.points || 0, left, seasonPF: (teams.find((t) => t.id === x.roster_id) || {}).pf || 0 };
       };
       const pairs = {};
       for (const x of d.tickerMatchups) if (x.matchup_id != null) (pairs[x.matchup_id] = pairs[x.matchup_id] || []).push(x);
@@ -366,7 +365,10 @@
         .sort(mode === "upcoming"
           ? (g, h) => (h[0].seasonPF + h[1].seasonPF) - (g[0].seasonPF + g[1].seasonPF)
           : (g, h) => finished(g) - finished(h) || Math.abs(g[0].score - g[1].score) - Math.abs(h[0].score - h[1].score));
-      if (games.length) ticker = { week: d.tickerWeek, mode, games };
+      // Before kickoff the header shows the day of the week's first NFL game (Sleeper gives dates, not times).
+      const firstDate = Object.values(gameDate).sort()[0];
+      const firstDay = firstDate ? new Date(firstDate + "T12:00:00").toLocaleDateString(undefined, { weekday: "short" }) : "";
+      if (games.length) ticker = { week: d.tickerWeek, mode, games, firstDay };
     }
     return { teams, recent, weekSummary, alerts, curWeek, playoffs, ticker, season: d.league.season, leagueName: d.league.name, draftYear: d.draftYear, weeks: d.matchups.length, playoffTeams, showME };
   }
@@ -478,14 +480,11 @@
       const row = (x, lead) => `<div class="tk-row${lead ? " lead" : ""}"><span class="tk-name">${esc(x.name)}</span>${t.mode === "live" && x.left ? `<span class="tk-left">${x.left} left</span>` : ""}<span class="tk-score${t.mode === "upcoming" ? " proj" : ""}">${x.score.toFixed(1)}</span></div>`;
       const diff = Math.abs(a.score - b.score), leader = a.score >= b.score ? a.name : b.name;
       const done = t.mode !== "upcoming" && !a.left && !b.left;
-      // Before kickoff: the day of the first NFL game either team has a starter in (Sleeper gives dates, not times).
-      const first = [a.first, b.first].filter(Boolean).sort()[0];
-      const day = first ? new Date(first + "T12:00:00").toLocaleDateString(undefined, { weekday: "short" }) : "";
-      const state = t.mode === "upcoming" ? `Upcoming${day ? ` · First game ${day}` : ""}` : done ? "Final" : '<span class="tk-live">LIVE</span>';
+      const state = t.mode === "upcoming" ? "Upcoming" : done ? "Final" : '<span class="tk-live">LIVE</span>';
       const edge = t.mode === "upcoming" ? " tk-up" : done ? " tk-done" : " tk-on";
       return `<div class="tk-card${edge}">${row(a, a.score > b.score)}${row(b, b.score > a.score)}<div class="tk-foot"><span>${state}</span><span class="tk-diff">${t.mode === "upcoming" ? "" : diff > 0 ? `${esc(leader)} +${diff.toFixed(1)}` : "Tied"}</span></div></div>`;
     }).join("");
-    return `<section class="ticker"><div class="tk-head">Week ${t.week} · ${label}<span class="tk-sort"> · ${t.mode === "upcoming" ? "Marquee matchups first" : "Nail-biters first"}</span></div><div class="tk-cards">${cards}</div></section>`;
+    return `<section class="ticker"><div class="tk-head">Week ${t.week} · ${t.mode === "upcoming" && t.firstDay ? `First game ${t.firstDay}` : label}<span class="tk-sort"> · ${t.mode === "upcoming" ? "Marquee matchups first" : "Nail-biters first"}</span></div><div class="tk-cards">${cards}</div></section>`;
   }
 
   function wireStandingsToggle() {
