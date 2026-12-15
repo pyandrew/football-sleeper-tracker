@@ -347,14 +347,15 @@
     // Ticker model: 0-0 before the week's first game, then live scores with starters left to play.
     let ticker = null;
     if (d.tickerWeek && d.tickerMatchups && d.tickerMatchups.length) {
-      const status = {};
-      for (const g of (d.schedule || []).filter((x) => x.week === d.tickerWeek)) { status[g.home] = g.status; status[g.away] = g.status; }
+      const status = {}, gameDate = {};
+      for (const g of (d.schedule || []).filter((x) => x.week === d.tickerWeek)) { status[g.home] = g.status; status[g.away] = g.status; gameDate[g.home] = g.date; gameDate[g.away] = g.date; }
       const statuses = Object.values(status);
       const mode = !statuses.some((x) => x !== "pre_game") ? "upcoming" : statuses.every((x) => x === "complete") ? "final" : "live";
       const side = (x) => {
         const starters = (x.starters || []).filter((id) => id && id !== "0");
         const left = starters.filter((id) => { const team = P(id)[2] || id; return status[team] && status[team] !== "complete"; }).length;
-        return { name: rid2person[x.roster_id], score: x.points || 0, left, seasonPF: (teams.find((t) => t.id === x.roster_id) || {}).pf || 0 };
+        const first = starters.map((id) => gameDate[P(id)[2] || id]).filter(Boolean).sort()[0] || null;
+        return { name: rid2person[x.roster_id], score: x.points || 0, left, first, seasonPF: (teams.find((t) => t.id === x.roster_id) || {}).pf || 0 };
       };
       const pairs = {};
       for (const x of d.tickerMatchups) if (x.matchup_id != null) (pairs[x.matchup_id] = pairs[x.matchup_id] || []).push(x);
@@ -477,7 +478,10 @@
       const row = (x, lead) => `<div class="tk-row${lead ? " lead" : ""}"><span class="tk-name">${esc(x.name)}</span>${t.mode === "live" && x.left ? `<span class="tk-left">${x.left} left</span>` : ""}<span class="tk-score${t.mode === "upcoming" ? " proj" : ""}">${x.score.toFixed(1)}</span></div>`;
       const diff = Math.abs(a.score - b.score), leader = a.score >= b.score ? a.name : b.name;
       const done = t.mode !== "upcoming" && !a.left && !b.left;
-      const state = t.mode === "upcoming" ? "Upcoming" : done ? "Final" : '<span class="tk-live">LIVE</span>';
+      // Before kickoff: the day of the first NFL game either team has a starter in (Sleeper gives dates, not times).
+      const first = [a.first, b.first].filter(Boolean).sort()[0];
+      const day = first ? new Date(first + "T12:00:00").toLocaleDateString(undefined, { weekday: "short" }) : "";
+      const state = t.mode === "upcoming" ? `Upcoming${day ? ` · First game ${day}` : ""}` : done ? "Final" : '<span class="tk-live">LIVE</span>';
       const edge = t.mode === "upcoming" ? " tk-up" : done ? " tk-done" : " tk-on";
       return `<div class="tk-card${edge}">${row(a, a.score > b.score)}${row(b, b.score > a.score)}<div class="tk-foot"><span>${state}</span><span class="tk-diff">${t.mode === "upcoming" ? "" : diff > 0 ? `${esc(leader)} +${diff.toFixed(1)}` : "Tied"}</span></div></div>`;
     }).join("");
