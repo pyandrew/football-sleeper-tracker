@@ -65,8 +65,9 @@
     // Score ticker: this week's matchups (scores only; projections stay in Sleeper).
     let tickerWeek = null, tickerMatchups = null;
     const lastFantasyWeek = (ls.playoff_week_start || 99) - 1 + (bracket ? pWeeks : 2);
-    if (state && state.week && league.status === "in_season" && state.week <= lastFantasyWeek) {
-      tickerWeek = state.week;
+    if (state && state.week && league.status === "in_season" && (state.display_week || state.week) <= lastFantasyWeek) {
+      // Follow the week Sleeper's app shows (display_week), which only rolls over once the previous week is wrapped up.
+      tickerWeek = state.display_week || state.week;
       tickerMatchups = await getJSON(`${API}/league/${L}/matchups/${tickerWeek}`).catch(() => null);
     }
     return { league, users, rosters, picks, traded, tx, players, matchups, upcoming, state, schedule, curDraft, tickerWeek, tickerMatchups, bracket, consolation, playoffMatchups, forcePlayoffs, draftYear: draft ? draft.season : "" };
