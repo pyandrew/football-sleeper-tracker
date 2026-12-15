@@ -475,7 +475,8 @@
       const diff = Math.abs(a.score - b.score), leader = a.score >= b.score ? a.name : b.name;
       const done = t.mode !== "upcoming" && !a.left && !b.left;
       const state = t.mode === "upcoming" ? "Upcoming" : done ? "Final" : '<span class="tk-live">LIVE</span>';
-      return `<div class="tk-card">${row(a, a.score > b.score)}${row(b, b.score > a.score)}<div class="tk-foot"><span>${state}</span><span class="tk-diff">${t.mode === "upcoming" ? "" : diff > 0 ? `${esc(leader)} +${diff.toFixed(1)}` : "Tied"}</span></div></div>`;
+      const edge = t.mode === "upcoming" ? "" : done ? " tk-done" : " tk-on";
+      return `<div class="tk-card${edge}">${row(a, a.score > b.score)}${row(b, b.score > a.score)}<div class="tk-foot"><span>${state}</span><span class="tk-diff">${t.mode === "upcoming" ? "" : diff > 0 ? `${esc(leader)} +${diff.toFixed(1)}` : "Tied"}</span></div></div>`;
     }).join("");
     return `<section class="ticker"><div class="tk-head">Week ${t.week} · ${label}${t.mode === "upcoming" ? "" : '<span class="tk-sort"> · Nail-biters first</span>'}</div><div class="tk-cards">${cards}</div></section>`;
   }
