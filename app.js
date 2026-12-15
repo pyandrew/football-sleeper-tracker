@@ -358,9 +358,10 @@
       };
       const pairs = {};
       for (const x of d.tickerMatchups) if (x.matchup_id != null) (pairs[x.matchup_id] = pairs[x.matchup_id] || []).push(x);
-      // Closest game first.
+      // Games still being played first, then finished ones; closest margin first within each group.
+      const finished = (g) => Number(!(g[0].left || g[1].left));
       const games = Object.values(pairs).filter((p) => p.length === 2).map(([a, b]) => [side(a), side(b)])
-        .sort((g, h) => Math.abs(g[0].score - g[1].score) - Math.abs(h[0].score - h[1].score));
+        .sort((g, h) => finished(g) - finished(h) || Math.abs(g[0].score - g[1].score) - Math.abs(h[0].score - h[1].score));
       if (games.length) ticker = { week: d.tickerWeek, mode, games };
     }
     return { teams, recent, weekSummary, alerts, curWeek, playoffs, ticker, season: d.league.season, leagueName: d.league.name, draftYear: d.draftYear, weeks: d.matchups.length, playoffTeams, showME };
