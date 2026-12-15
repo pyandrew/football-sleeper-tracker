@@ -29,7 +29,7 @@ Dark mode only, styled to match Sleeper.
 
 ### Score ticker
 A strip of this week's matchups just under the top bar, above the lineup alerts. It runs through the regular season and playoffs.
-- **Upcoming:** every game shows 0.0–0.0 until the week's first NFL game kicks off, with the day of each matchup's first game (the earliest game either team has a starter in, e.g. "First game Thu"). Sleeper gives dates, not kickoff times. Projections stay in Sleeper.
+- **Upcoming:** every game shows 0.0–0.0 until the week's first NFL game kicks off, and the header shows the day of that first game (e.g. "Week 15 · First game Thu"). Sleeper gives dates, not kickoff times. Projections stay in Sleeper.
 - **Live:** actual scores from Sleeper. Each team shows "N left" while it has starters still to play, and each card shows the leader and margin, then "Final" once both sides are done.
 - **Order:** before kickoff, highest combined season points for first ("Marquee matchups first"). Once games start, games still in progress come first, then finished ones, closest margin first within each group ("Nail-biters first").
 - **Updates:** new scores on each page reload. There's no auto-refresh.
