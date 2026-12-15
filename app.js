@@ -62,7 +62,19 @@
     // This season's draft order (newest completed draft), shown in each team header until the next draft.
     const doneDrafts = drafts.filter((x) => x.status === "complete" && x.draft_order).sort((a, b) => Number(b.season) - Number(a.season));
     const curDraft = doneDrafts[0] ? { season: doneDrafts[0].season, order: doneDrafts[0].draft_order } : null;
-    return { league, users, rosters, picks, traded, tx, players, matchups, upcoming, state, schedule, curDraft, bracket, consolation, playoffMatchups, forcePlayoffs, draftYear: draft ? draft.season : "" };
+    // Score ticker: this week's matchups; projections are only fetched before the week's first game starts.
+    let tickerWeek = null, tickerMatchups = null, tickerProj = null;
+    const lastFantasyWeek = (ls.playoff_week_start || 99) - 1 + (bracket ? pWeeks : 2);
+    if (state && state.week && league.status === "in_season" && state.week <= lastFantasyWeek) {
+      tickerWeek = state.week;
+      tickerMatchups = await getJSON(`${API}/league/${L}/matchups/${tickerWeek}`).catch(() => null);
+      const started = (schedule || []).some((g) => g.week === tickerWeek && g.status !== "pre_game");
+      if (!started) {
+        const pos = ["QB", "RB", "WR", "TE", "K", "DEF"].map((p) => `position[]=${p}`).join("&");
+        tickerProj = await getJSON(`https://api.sleeper.com/projections/nfl/${league.season}/${tickerWeek}?season_type=regular&${pos}`).catch(() => null);
+      }
+    }
+    return { league, users, rosters, picks, traded, tx, players, matchups, upcoming, state, schedule, curDraft, tickerWeek, tickerMatchups, tickerProj, bracket, consolation, playoffMatchups, forcePlayoffs, draftYear: draft ? draft.season : "" };
   }
 
   function build(d) {
@@ -337,7 +349,27 @@
       const slot = d.curDraft && d.curDraft.order[t.owner];
       t.curDraftBadge = slot ? `${d.curDraft.season} draft: pick ${slot}` : null;
     });
-    return { teams, recent, weekSummary, alerts, curWeek, playoffs, season: d.league.season, leagueName: d.league.name, draftYear: d.draftYear, weeks: d.matchups.length, playoffTeams, showME };
+    // Ticker model: projected totals before kickoff, then live scores with starters left to play.
+    let ticker = null;
+    if (d.tickerWeek && d.tickerMatchups && d.tickerMatchups.length) {
+      const sc = d.league.scoring_settings || {};
+      const status = {};
+      for (const g of (d.schedule || []).filter((x) => x.week === d.tickerWeek)) { status[g.home] = g.status; status[g.away] = g.status; }
+      const statuses = Object.values(status);
+      const mode = d.tickerProj ? "projected" : statuses.length && statuses.every((x) => x === "complete") ? "final" : "live";
+      const proj = {};
+      for (const x of d.tickerProj || []) { let p = 0; for (const k in x.stats || {}) if (sc[k] != null) p += x.stats[k] * sc[k]; proj[x.player_id] = p; }
+      const side = (x) => {
+        const starters = (x.starters || []).filter((id) => id && id !== "0");
+        const left = starters.filter((id) => { const team = P(id)[2] || id; return status[team] && status[team] !== "complete"; }).length;
+        return { name: rid2person[x.roster_id], score: mode === "projected" ? starters.reduce((n, id) => n + (proj[id] || 0), 0) : x.points || 0, left };
+      };
+      const pairs = {};
+      for (const x of d.tickerMatchups) if (x.matchup_id != null) (pairs[x.matchup_id] = pairs[x.matchup_id] || []).push(x);
+      const games = Object.values(pairs).filter((p) => p.length === 2).map(([a, b]) => [side(a), side(b)]);
+      if (games.length) ticker = { week: d.tickerWeek, mode, games };
+    }
+    return { teams, recent, weekSummary, alerts, curWeek, playoffs, ticker, season: d.league.season, leagueName: d.league.name, draftYear: d.draftYear, weeks: d.matchups.length, playoffTeams, showME };
   }
 
   const LINE_COLOURS = ["#59a7ff", "#20ceb8", "#feae58", "#c96cff", "#fc2b6d", "#8bd450", "#f5d547", "#ff8a5b", "#7aa2c9", "#e58bd3", "#b0b0b8", "#5fd0e8"];
@@ -438,6 +470,19 @@
       <div class="pm-col">${r2.map((g) => card(g, title2(g))).join("")}</div></div>
       ${cons}
     </section>`;
+  }
+
+  // Score ticker: one card per matchup. Updates on each page load (no auto-refresh).
+  function tickerView(t) {
+    const label = { projected: "Projected", live: "Live", final: "Final" }[t.mode];
+    const cards = t.games.map(([a, b]) => {
+      const row = (x, lead) => `<div class="tk-row${lead ? " lead" : ""}"><span class="tk-name">${esc(x.name)}</span>${t.mode === "live" && x.left ? `<span class="tk-left">${x.left} left</span>` : ""}<span class="tk-score${t.mode === "projected" ? " proj" : ""}">${x.score.toFixed(1)}</span></div>`;
+      const diff = Math.abs(a.score - b.score), leader = a.score >= b.score ? a.name : b.name;
+      const done = t.mode !== "projected" && !a.left && !b.left;
+      const state = t.mode === "projected" ? "Projected" : done ? "Final" : '<span class="tk-live">LIVE</span>';
+      return `<div class="tk-card">${row(a, a.score > b.score)}${row(b, b.score > a.score)}<div class="tk-foot"><span>${state}</span><span class="tk-diff">${diff > 0 ? `${esc(leader)} +${diff.toFixed(1)}` : "Tied"}</span></div></div>`;
+    }).join("");
+    return `<section class="ticker"><div class="tk-head">Week ${t.week} · ${label}</div><div class="tk-cards">${cards}</div></section>`;
   }
 
   function wireStandingsToggle() {
@@ -550,6 +595,7 @@
 
     app.innerHTML = `
       <nav class="teams"><div class="nav-row">${nav}<span class="sep sep-main" aria-hidden="true"></span><a class="info" href="#rules">Keeper rules</a><span class="sep" aria-hidden="true"></span><a class="info" href="rules.html">Full league rules</a><span class="sep" aria-hidden="true"></span><a class="info" href="https://ordinarygentlemen.pages.dev/">League history</a></div></nav>
+      ${m.ticker ? tickerView(m.ticker) : ""}
       ${m.alerts.length ? `<section class="alerts"><h2>Lineup alerts <span class="sub">· Week ${m.curWeek}</span></h2>${m.alerts.map((a) => `<div class="alert"><b>${esc(a.who)}</b> ${a.text}</div>`).join("")}</section>` : ""}
       ${m.playoffs ? playoffsView(m.playoffs) : ""}
       <section id="standings">
