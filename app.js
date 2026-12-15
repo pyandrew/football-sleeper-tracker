@@ -54,7 +54,7 @@
     // Playoffs: the winners bracket and the playoff weeks' matchups (for final scores).
     const pStart = ls.playoff_week_start || 0;
     const forcePlayoffs = /[?&]playoffs\b/.test(location.search);
-    const inPlayoffs = pStart && ((state && state.week >= pStart) || league.status === "complete" || forcePlayoffs);
+    const inPlayoffs = pStart && ((state && (state.display_week || state.week) >= pStart) || league.status === "complete" || forcePlayoffs);
     const bracket = inPlayoffs ? await getJSON(`${API}/league/${L}/winners_bracket`).catch(() => null) : null;
     const consolation = inPlayoffs ? await getJSON(`${API}/league/${L}/losers_bracket`).catch(() => null) : null;
     const pWeeks = bracket ? Math.max(1, ...bracket.map((b) => b.r || 1)) : 0;
@@ -256,7 +256,7 @@
     }
     // Lineup alerts: starting-lineup problems that can still be fixed (the player's game hasn't kicked off).
     const alerts = [];
-    const curWeek = d.state && d.state.week;
+    const curWeek = d.state && (d.state.display_week || d.state.week); // the week Sleeper's app shows
     // During the playoffs, only teams with a bracket game this week are checked.
     const pRound = curWeek && ls.playoff_week_start ? curWeek - ls.playoff_week_start + 1 : 0;
     const playoffAlive = d.bracket && pRound >= 1 ? new Set(d.bracket.filter((b) => b.r === pRound).flatMap((b) => [b.t1, b.t2]).filter(Boolean)) : null;
