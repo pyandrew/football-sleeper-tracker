@@ -62,15 +62,23 @@
     // This season's draft order (newest completed draft), shown in each team header until the next draft.
     const doneDrafts = drafts.filter((x) => x.status === "complete" && x.draft_order).sort((a, b) => Number(b.season) - Number(a.season));
     const curDraft = doneDrafts[0] ? { season: doneDrafts[0].season, order: doneDrafts[0].draft_order } : null;
-    // Score ticker: this week's matchups (scores only; projections stay in Sleeper).
-    let tickerWeek = null, tickerMatchups = null;
+    // Score ticker: this week's matchups plus Sleeper's player projections (for each team's projected final).
+    let tickerWeek = null, tickerMatchups = null, tickerProj = null;
     const lastFantasyWeek = (ls.playoff_week_start || 99) - 1 + (bracket ? pWeeks : 2);
     if (state && state.week && league.status === "in_season" && (state.display_week || state.week) <= lastFantasyWeek) {
       // Follow the week Sleeper's app shows (display_week), which only rolls over once the previous week is wrapped up.
       tickerWeek = state.display_week || state.week;
       tickerMatchups = await getJSON(`${API}/league/${L}/matchups/${tickerWeek}`).catch(() => null);
+      // Sleeper's projections, scored with this league's settings (same numbers as the Sleeper app).
+      const pos = ["QB", "RB", "WR", "TE", "K", "DEF"].map((p) => `position[]=${p}`).join("&");
+      const raw = await getJSON(`https://api.sleeper.com/projections/nfl/${league.season}/${tickerWeek}?season_type=regular&${pos}`).catch(() => null);
+      if (raw) {
+        const sc = league.scoring_settings || {};
+        tickerProj = {};
+        for (const r of raw) { let p = 0; for (const k in r.stats || {}) if (sc[k]) p += r.stats[k] * sc[k]; tickerProj[r.player_id] = p; }
+      }
     }
-    return { league, users, rosters, picks, traded, tx, players, matchups, upcoming, state, schedule, curDraft, tickerWeek, tickerMatchups, bracket, consolation, playoffMatchups, forcePlayoffs, draftYear: draft ? draft.season : "" };
+    return { league, users, rosters, picks, traded, tx, players, matchups, upcoming, state, schedule, curDraft, tickerWeek, tickerMatchups, tickerProj, bracket, consolation, playoffMatchups, forcePlayoffs, draftYear: draft ? draft.season : "" };
   }
 
   function build(d) {
@@ -355,7 +363,18 @@
       const side = (x) => {
         const starters = (x.starters || []).filter((id) => id && id !== "0");
         const left = starters.filter((id) => { const team = P(id)[2] || id; return status[team] && status[team] !== "complete"; }).length;
-        return { name: rid2person[x.roster_id], score: x.points || 0, left, seasonPF: (teams.find((t) => t.id === x.roster_id) || {}).pf || 0 };
+        // Projected final, as Sleeper shows it: actual points once a player's game is over,
+        // the better of actual and projection while it's on, and the projection before kickoff.
+        let proj = null;
+        if (d.tickerProj) {
+          const pts = x.starters_points || [];
+          proj = (x.starters || []).reduce((sum, id, i) => {
+            if (!id || id === "0") return sum;
+            const st = status[P(id)[2] || id], act = pts[i] || 0, pr = d.tickerProj[id] || 0;
+            return sum + (st === "complete" || !st ? act : st === "in_game" ? Math.max(act, pr) : pr);
+          }, 0);
+        }
+        return { name: rid2person[x.roster_id], score: x.points || 0, left, proj, seasonPF: (teams.find((t) => t.id === x.roster_id) || {}).pf || 0 };
       };
       const pairs = {};
       for (const x of d.tickerMatchups) if (x.matchup_id != null) (pairs[x.matchup_id] = pairs[x.matchup_id] || []).push(x);
@@ -478,12 +497,16 @@
   function tickerView(t) {
     const label = { upcoming: "Upcoming", live: "Live", final: "Final" }[t.mode];
     const cards = t.games.map(([a, b]) => {
-      const row = (x, lead) => `<div class="tk-row${lead ? " lead" : ""}"><span class="tk-name">${esc(x.name)}</span>${t.mode === "live" && x.left ? `<span class="tk-left">${x.left} left</span>` : ""}<span class="tk-score${t.mode === "upcoming" ? " proj" : ""}">${x.score.toFixed(1)}</span></div>`;
-      const diff = Math.abs(a.score - b.score), leader = a.score >= b.score ? a.name : b.name;
       const done = t.mode !== "upcoming" && !a.left && !b.left;
+      // Left and Proj columns while a matchup still has players to go; finished cards show the score only.
+      const extra = !done && a.proj != null && b.proj != null;
+      const cell = (x, lead) => `<span class="tk-name${lead ? " lead" : ""}">${esc(x.name)}</span><span class="tk-score${lead ? " lead" : ""}${t.mode === "upcoming" ? " proj" : ""}">${x.score.toFixed(1)}</span>`
+        + (extra ? `<span class="tk-left tk-sep">${x.left}</span><span class="tk-proj">${x.proj.toFixed(1)}</span>` : "");
+      const head = extra ? `<span></span><span class="tk-hd tk-hd-score">Score</span><span class="tk-hd tk-left tk-sep">Left</span><span class="tk-hd">Proj</span>` : "";
+      const diff = Math.abs(a.score - b.score), leader = a.score >= b.score ? a.name : b.name;
       const state = t.mode === "upcoming" ? "Upcoming" : done ? "Final" : '<span class="tk-live">LIVE</span>';
       const edge = t.mode === "upcoming" ? " tk-up" : done ? " tk-done" : " tk-on";
-      return `<div class="tk-card${edge}">${row(a, a.score > b.score)}${row(b, b.score > a.score)}<div class="tk-foot"><span>${state}</span><span class="tk-diff">${t.mode === "upcoming" ? "" : diff > 0 ? `${esc(leader)} +${diff.toFixed(1)}` : "Tied"}</span></div></div>`;
+      return `<div class="tk-card${edge}"><div class="tk-grid${extra ? " tk-x" : ""}">${head}${cell(a, a.score > b.score)}${cell(b, b.score > a.score)}</div><div class="tk-foot"><span>${state}</span><span class="tk-diff">${t.mode === "upcoming" ? "" : diff > 0 ? `${esc(leader)} +${diff.toFixed(1)}` : "Tied"}</span></div></div>`;
     }).join("");
     return `<section class="ticker"><div class="tk-head">Week ${t.week} · ${t.mode === "upcoming" && t.firstDay ? `First game ${t.firstDay}` : label}<span class="tk-sort"> · ${t.mode === "upcoming" ? "Marquee matchups first" : "Nail-biters first"}</span></div><div class="tk-cards">${cards}</div></section>`;
   }

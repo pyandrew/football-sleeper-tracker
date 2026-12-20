@@ -126,12 +126,18 @@
   .tk-card.tk-up { border-left:3px solid #59a7ff; }
   .tk-card.tk-on { border-left:3px solid #f87171; }
   .tk-card.tk-done { border-left:3px solid #57575c; }
-  .tk-row { display:flex; align-items:center; gap:6px; font-size:13px; line-height:1.55; }
-  .tk-name { flex:1; white-space:nowrap; }
-  .tk-left { font-size:11px; color:var(--muted); }
-  .tk-score { font-weight:700; font-variant-numeric:tabular-nums; }
+  .tk-grid { display:grid; grid-template-columns:1fr auto; align-items:baseline; column-gap:8px; font-size:13px; line-height:1.55; }
+  .tk-grid.tk-x { grid-template-columns:1fr 40px 36px 40px; column-gap:6px; }
+  .tk-name { white-space:nowrap; padding-right:6px; }
+  .tk-score { font-weight:700; font-variant-numeric:tabular-nums; text-align:right; }
   .tk-score.proj { color:var(--muted); font-weight:500; }
-  .tk-row.lead .tk-name, .tk-row.lead .tk-score { color:#4ade80; }
+  .tk-left, .tk-proj { font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums; text-align:right; }
+  .tk-left { text-align:center; }
+  .tk-sep { border-left:1px solid #3a3a40; margin-left:2px; }
+  .tk-hd { font-size:9.5px; color:#6f6f76; text-transform:uppercase; letter-spacing:.04em; line-height:1.2; text-align:right; }
+  .tk-hd.tk-left { text-align:center; }
+  .tk-hd-score { color:#fff; }
+  .tk-name.lead, .tk-score.lead { color:#4ade80; }
   .tk-foot { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); border-top:1px solid var(--line); margin-top:4px; padding-top:3px; }
   .tk-diff { color:var(--ink); font-weight:600; }
   .tk-live { color:#f87171; font-weight:700; }
@@ -196,8 +202,8 @@
 </header>
 <main id="app"></main>
 <footer>Data comes live from Sleeper each time the page loads. Keeper costs follow the league rules in config.js.</footer>
-<script src="config.js?v=61"></script>
-<script src="app.js?v=61"></script>
+<script src="config.js?v=62"></script>
+<script src="app.js?v=62"></script>
 <button id="to-top" type="button" aria-label="Back to top" title="Back to top">&uarr; Back to top</button>
 <script>
   (function () {
