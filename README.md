@@ -30,7 +30,7 @@ Dark mode only, styled to match Sleeper.
 ### Score ticker
 A strip of this week's matchups just under the top bar, above the lineup alerts. It runs through the regular season and playoffs.
 - **Upcoming:** every game shows 0.0–0.0 until the week's first NFL game kicks off, and the header shows the day of that first game (e.g. "Week 15 · First game Thu"). Sleeper gives dates, not kickoff times.
-- **Columns:** each card has Score (white header, leader in green), then a divider, then Left (starters still to play) and Proj (projected final), both in grey. Once both sides are done the card shows the score only.
+- **Columns:** each card has Score (white header, leader in green), then a divider, then Left (starters still to play) and Proj (projected final), both in grey. Before kickoff, Left is dropped (everyone's still to play) and only Proj shows. Once both sides are done the card shows the score only; the Score header stays so every card is the same height.
 - **Projected final:** matches the Sleeper app. It's Sleeper's own player projections (`api.sleeper.com/projections`) scored with the league's scoring settings: actual points for players whose game is over, the higher of actual and projection while their game is on, and the projection before kickoff.
 - **Live:** actual scores from Sleeper. Each card shows the leader and margin, then "Final" once both sides are done.
 - **Order:** before kickoff, highest combined season points for first ("Marquee matchups first"). Once games start, games still in progress come first, then finished ones, closest margin first within each group ("Nail-biters first").
