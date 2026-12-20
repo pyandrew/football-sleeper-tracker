@@ -122,18 +122,18 @@
   .tk-head { font-size:11px; color:var(--muted); font-weight:700; letter-spacing:.05em; text-transform:uppercase; margin:0 0 6px; }
   .tk-sort { font-weight:400; text-transform:none; letter-spacing:0; }
   .tk-cards { display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; }
-  .tk-card { flex:1 0 150px; background:var(--card); border:1px solid var(--line); border-radius:9px; padding:6px 9px; }
+  .tk-card { flex:1 0 auto; background:var(--card); border:1px solid var(--line); border-radius:9px; padding:6px 8px; }
   .tk-card.tk-up { border-left:3px solid #59a7ff; }
   .tk-card.tk-on { border-left:3px solid #f87171; }
   .tk-card.tk-done { border-left:3px solid #57575c; }
   .tk-grid { display:grid; grid-template-columns:1fr auto; align-items:baseline; column-gap:8px; font-size:13px; line-height:1.55; }
-  .tk-grid.tk-x { grid-template-columns:1fr 40px 36px 40px; column-gap:6px; }
-  .tk-name { white-space:nowrap; padding-right:6px; }
+  .tk-grid.tk-x { grid-template-columns:auto 38px 22px 36px; column-gap:5px; }
+  .tk-name { white-space:nowrap; padding-right:4px; }
   .tk-score { font-weight:700; font-variant-numeric:tabular-nums; text-align:right; }
   .tk-score.proj { color:var(--muted); font-weight:500; }
   .tk-left, .tk-proj { font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums; text-align:right; }
   .tk-left { text-align:center; }
-  .tk-sep { border-left:1px solid #3a3a40; margin-left:2px; }
+  .tk-sep { border-left:1px solid #3a3a40; margin-left:3px; padding-left:2px; }
   .tk-hd { font-size:9.5px; color:#6f6f76; text-transform:uppercase; letter-spacing:.04em; line-height:1.2; text-align:right; }
   .tk-hd.tk-left { text-align:center; }
   .tk-hd-score { color:#fff; }
@@ -202,8 +202,8 @@
 </header>
 <main id="app"></main>
 <footer>Data comes live from Sleeper each time the page loads. Keeper costs follow the league rules in config.js.</footer>
-<script src="config.js?v=62"></script>
-<script src="app.js?v=62"></script>
+<script src="config.js?v=63"></script>
+<script src="app.js?v=63"></script>
 <button id="to-top" type="button" aria-label="Back to top" title="Back to top">&uarr; Back to top</button>
 <script>
   (function () {
