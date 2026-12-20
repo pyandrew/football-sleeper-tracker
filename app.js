@@ -502,7 +502,8 @@
       const extra = !done && a.proj != null && b.proj != null;
       const cell = (x, lead) => `<span class="tk-name${lead ? " lead" : ""}">${esc(x.name)}</span><span class="tk-score${lead ? " lead" : ""}${t.mode === "upcoming" ? " proj" : ""}">${x.score.toFixed(1)}</span>`
         + (extra ? `<span class="tk-left tk-sep">${x.left}</span><span class="tk-proj">${x.proj.toFixed(1)}</span>` : "");
-      const head = extra ? `<span></span><span class="tk-hd tk-hd-score">Score</span><span class="tk-hd tk-left tk-sep">Left</span><span class="tk-hd">Proj</span>` : "";
+      // The Score header stays on finished cards too, so every card is the same height.
+      const head = `<span></span><span class="tk-hd tk-hd-score">Score</span>` + (extra ? `<span class="tk-hd tk-left tk-sep">Left</span><span class="tk-hd">Proj</span>` : "");
       const diff = Math.abs(a.score - b.score), leader = a.score >= b.score ? a.name : b.name;
       const state = t.mode === "upcoming" ? "Upcoming" : done ? "Final" : '<span class="tk-live">LIVE</span>';
       const edge = t.mode === "upcoming" ? " tk-up" : done ? " tk-done" : " tk-on";
