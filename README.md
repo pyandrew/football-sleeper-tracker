@@ -12,7 +12,7 @@ A live dashboard for The League of Ordinary Gentlemen, a 10-team, half-PPR keepe
 - **What it loads on each visit:** the league settings, managers, rosters, draft results, traded picks, every week's transactions, and each scored week's matchups.
 - **Player list:** Sleeper's full NFL player list is about 5 MB, so a trimmed copy (name, position, NFL team, injury status) is saved in the browser for 1 hour.
 - **Hosting:** GitHub Pages serves the static files from `main`. A push goes live in about a minute.
-- **Cache busting:** the two script tags in `index.html` end in `?v=N`. Bump the number on any change to `app.js` or `config.js` so every browser loads the new version instead of an old saved one.
+- **Cache busting:** the two script tags in `index.html` end in `?v=N`. Bump the number on any change to `app.js` or `config.js` so every browser loads the new version instead of an old saved one. The same number shows at the end of the page footer as "Site vN", so you can confirm a refresh picked up the latest version.
 
 ---
 

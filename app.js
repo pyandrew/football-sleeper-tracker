@@ -4,6 +4,10 @@
   const API = "https://api.sleeper.app/v1";
   const app = document.getElementById("app");
   const statusEl = document.getElementById("status");
+  // Site version = the ?v= cache-bust number on this script tag, shown in the footer so a refresh is easy to confirm.
+  const siteVersion = ((document.currentScript && /[?&]v=(\d+)/.exec(document.currentScript.src)) || [])[1];
+  const footerEl = document.querySelector("footer");
+  if (siteVersion && footerEl) footerEl.insertAdjacentHTML("beforeend", ` <span class="ver">· Site v${siteVersion}</span>`);
 
   const getJSON = async (url) => {
     const r = await fetch(url);
