@@ -82,6 +82,8 @@ Five views, switched with the **Table / Points / Schedule / By week / Results** 
 | Bench pts | Total points scored by players on the bench, with rank (1st = most, in orange) |
 | Pts left on bench | Points the best possible lineup would have added each week, with rank (1st = fewest, the best lineup calls, in orange) |
 
+- **Compare:** clicking or tapping a team's row highlights it, changes the Behind header to "vs Name", and shows every other team's points-for difference from that team (green = more, red = fewer). Clicking the same team again goes back. Manager names on this tab aren't links, so the click compares instead of jumping to the roster.
+
 Footnotes under it explain Behind, Bench pts and Pts left on bench. On a phone all columns show and the table scrolls sideways with # and Manager pinned.
 
 **By week:** a bump chart of every team's standings position after each regular-season week.
