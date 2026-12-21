@@ -52,7 +52,7 @@ Appears automatically from the first playoff week (week 16), between the lineup 
 - **Lineup alerts:** during the playoffs they only cover teams with a bracket game that week, and they switch off after the final.
 
 ### Standings
-Three views, switched with the **Table / By week / Results** buttons.
+Five views, switched with the **Table / Points / Schedule / By week / Results** buttons.
 
 **Table:** one row per team, ranked by record, then points for. A dashed line under 4th place marks the playoff cut.
 
@@ -64,16 +64,25 @@ Three views, switched with the **Table / By week / Results** buttons.
 | Record | Wins-losses (-ties) |
 | M/E # | Baseball-style **magic number** (green) for teams in a playoff spot: your wins plus losses by the first team out until you clinch. **Elimination number** (orange) for teams outside: your losses plus wins by the last team in until you're out. Shown all regular season. Hides once the regular season ends |
 | Diff | Points for minus points against. Green if positive, red if negative |
-| Avg (low–high) | Average points per game, with the season's lowest and highest scores in small text |
-| Bench pts | Total points scored by players on the bench, with rank (1st = most) |
-| Pts left on bench | Points the best possible lineup would have added each week, with rank (1st = fewest, the best lineup calls) |
 | Luck | Actual wins minus expected wins. Green if lucky, red if unlucky |
 
 - **Expected wins:** each week, a team's score is compared with every other team's score that week. Beating 7 of 9 is worth 0.78 of a win, and ties count half. Expected wins are those weekly shares added up.
 - **Best possible lineup:** for each week, the highest-scoring rostered players are fitted to the league's starting slots (QB, 2 RB, 3 WR, TE, K, DEF). Flex slots are supported if the league adds them.
-- **Rank labels:** 1st place in Bench pts and Pts left on bench is highlighted in orange.
 - **Team-name nudge:** managers who never set a Sleeper team name (it falls back to their username) get a dotted underline. Hovering or tapping shows 😴 and the tooltip "Booo, set a team name". It disappears on its own once they set one.
-- **Footnotes:** the calculated columns (M/E #, Bench pts, Pts left on bench, Luck) have small superscript numbers that match a numbered list of explanations under the table, below the key for the playoff marks. To change the season-long setting for M/E #, edit `showME` in `app.js`.
+- **Footnotes:** the calculated columns (M/E #, Luck) have small superscript numbers that match a numbered list of explanations under the table, below the key for the playoff marks. To change the season-long setting for M/E #, edit `showME` in `app.js`.
+
+**Points:** the same order as the table, with the scoring columns.
+
+| Column | What it shows |
+|---|---|
+| # / Manager / Record | As in the table |
+| Points for | Season points for, with rank (1st in green) |
+| Behind | Points for behind the team directly above when they have the same record, since points for breaks ties. The top team of each tied group shows a green **▲ lead**. Blank for teams not tied with anyone |
+| Avg (low–high) | Average points per game, with the season's lowest and highest scores in small text |
+| Bench pts | Total points scored by players on the bench, with rank (1st = most, in orange) |
+| Pts left on bench | Points the best possible lineup would have added each week, with rank (1st = fewest, the best lineup calls, in orange) |
+
+Footnotes under it explain Behind, Bench pts and Pts left on bench. On a phone all columns show and the table scrolls sideways with # and Manager pinned.
 
 **By week:** a bump chart of every team's standings position after each regular-season week.
 - One coloured line per team, with the dashed playoff line. Each team's current record is shown next to its name on the right.
@@ -114,7 +123,7 @@ A summary of the keeper rules from `config.js`, plus a link to the full rules pa
 
 ### Phone layout (screens under 640px)
 - The top bar is one row you swipe sideways, instead of several pinned rows.
-- In the standings, the # and Manager columns stay in place while swiping. The Team, Bench pts and Pts left on bench columns are hidden, and so is their part of the note.
+- In the standings, the # and Manager columns stay in place while swiping. The Team column is hidden.
 - In rosters, the player name column stays in place while swiping through the keeper years.
 - The small keep numbers and draft years are hidden.
 - On touch screens, tapping does what hovering does: pin a chart line, show a results-grid square's details, or show the 😴.
