@@ -585,7 +585,7 @@
     // Rank labels: bench pts high-to-low, pts left on bench low-to-high (1st = best lineup calls).
     const rankOf = (vals, v, higherIsBetter) => 1 + vals.filter((x) => (higherIsBetter ? x > v : x < v)).length;
     const played = m.teams.filter((t) => t.g);
-    const benchVals = played.map((t) => t.bench), leftVals = played.map((t) => t.left);
+    const benchVals = played.map((t) => t.bench), pfVals = played.map((t) => t.pf), leftVals = played.map((t) => t.left);
     const withRank = (v, vals, hi) => { const r = rankOf(vals, v, hi); return `${f1(v)}<span class="rk${r === 1 ? " top" : ""}">${ordinal(r)}</span>`; };
     const mgrCell = (t) => `<td class="c-mgr"><span class="mk mk-${{ "*": "s", X: "x", E: "e" }[t.mark] || "n"}">${t.mark}</span><a href="#team-${t.id}">${esc(t.person)}</a>${t.form === "hot" ? ' <span title="Hot: last 4 weeks 10+ pts above season average">🔥</span>' : t.form === "cold" ? ' <span title="Cold: last 4 weeks 10+ pts below season average">🥶</span>' : ""}</td>`;
     const recCell = (t) => `<td class="num">${t.w}-${t.l}${t.t ? "-" + t.t : ""}</td>`;
@@ -596,7 +596,7 @@
     const pointsRows = m.teams.map((t, i) => {
       const above = m.teams[i - 1], below = m.teams[i + 1];
       const behind = sameRec(above, t) ? `−${f1(above.pf - t.pf)}` : sameRec(t, below) ? '<span class="pf-lead">▲ lead</span>' : "";
-      return `<tr${i === m.playoffTeams - 1 ? ' class="cut"' : ""}><td class="num c-rank">${i + 1}</td>${mgrCell(t)}${recCell(t)}<td class="num">${t.g ? f1(t.pf) : "—"}<span class="pf-behind">${behind}</span></td><td class="num">${t.g ? `${f1(t.pf / t.g)}<span class="range">${f1(t.lo)}–${f1(t.hi)}</span>` : "—"}</td><td class="num">${t.g ? withRank(t.bench, benchVals, true) : "—"}</td><td class="num">${t.g ? withRank(t.left, leftVals, false) : "—"}</td></tr>`;
+      return `<tr${i === m.playoffTeams - 1 ? ' class="cut"' : ""}><td class="num c-rank">${i + 1}</td>${mgrCell(t)}${recCell(t)}<td class="num c-pf">${t.g ? withRank(t.pf, pfVals, true) : "—"}<span class="pf-behind">${behind}</span></td><td class="num">${t.g ? `${f1(t.pf / t.g)}<span class="range">${f1(t.lo)}–${f1(t.hi)}</span>` : "—"}</td><td class="num">${t.g ? withRank(t.bench, benchVals, true) : "—"}</td><td class="num">${t.g ? withRank(t.left, leftVals, false) : "—"}</td></tr>`;
     }).join("");
     const bump = rankChart(m);
     const POS_ORDER = ["QB", "RB", "WR", "TE", "K", "DEF"];
