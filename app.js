@@ -596,7 +596,7 @@
     const pointsRows = m.teams.map((t, i) => {
       const above = m.teams[i - 1], below = m.teams[i + 1];
       const behind = sameRec(above, t) ? `−${f1(above.pf - t.pf)}` : sameRec(t, below) ? '<span class="pf-lead">▲ lead</span>' : "";
-      return `<tr${i === m.playoffTeams - 1 ? ' class="cut"' : ""}><td class="num c-rank">${i + 1}</td>${mgrCell(t)}${recCell(t)}<td class="num c-pf">${t.g ? withRank(t.pf, pfVals, true) : "—"}<span class="pf-behind">${behind}</span></td><td class="num">${t.g ? `${f1(t.pf / t.g)}<span class="range">${f1(t.lo)}–${f1(t.hi)}</span>` : "—"}</td><td class="num">${t.g ? withRank(t.bench, benchVals, true) : "—"}</td><td class="num">${t.g ? withRank(t.left, leftVals, false) : "—"}</td></tr>`;
+      return `<tr${i === m.playoffTeams - 1 ? ' class="cut"' : ""}><td class="num c-rank">${i + 1}</td>${mgrCell(t)}${recCell(t)}<td class="num c-pf">${t.g ? withRank(t.pf, pfVals, true) : "—"}</td><td class="num pf-behind">${behind}</td><td class="num">${t.g ? `${f1(t.pf / t.g)}<span class="range">${f1(t.lo)}–${f1(t.hi)}</span>` : "—"}</td><td class="num">${t.g ? withRank(t.bench, benchVals, true) : "—"}</td><td class="num">${t.g ? withRank(t.left, leftVals, false) : "—"}</td></tr>`;
     }).join("");
     const bump = rankChart(m);
     const POS_ORDER = ["QB", "RB", "WR", "TE", "K", "DEF"];
@@ -645,7 +645,7 @@
           ${m.showME ? `<li value="1"><b>M/E #:</b> <span class="me-m">green</span> = your wins (or losses by the first team out) until you clinch; <span class="me-e">orange</span> = your losses (or wins by the ${ordinal(m.playoffTeams)}-place team) until you're out. Both teams' results count, so it can be higher than your games left.</li>` : ""}
           <li value="2"><b>Luck:</b> actual wins minus expected wins, based on how many teams your score would have beaten each week. Positive = record better than your scoring.</li>
         </ol></div>
-        ${bump ? `<div data-pane="points" hidden><div class="scroll"><table class="pts"><thead><tr><th class="num c-rank">#</th><th class="c-mgr">Manager</th><th class="num">Record</th><th class="num">Points for <span class="muted">· Behind</span><sup class="fn">1</sup></th><th class="num">Avg (low–high)</th><th class="num">Bench pts<sup class="fn">2</sup></th><th class="num">Pts left on bench<sup class="fn">3</sup></th></tr></thead><tbody>${pointsRows}</tbody></table></div>
+        ${bump ? `<div data-pane="points" hidden><div class="scroll"><table class="pts"><thead><tr><th class="num c-rank">#</th><th class="c-mgr">Manager</th><th class="num">Record</th><th class="num">Points for</th><th class="num">Behind<sup class="fn">1</sup></th><th class="num">Avg (low–high)</th><th class="num">Bench pts<sup class="fn">2</sup></th><th class="num">Pts left on bench<sup class="fn">3</sup></th></tr></thead><tbody>${pointsRows}</tbody></table></div>
         <ol class="footnotes">
           <li value="1"><b>Behind:</b> points for behind the team above with the same record (points for breaks ties). <span class="pf-lead">▲ lead</span> = most points for among teams tied on record.</li>
           <li value="2"><b>Bench pts:</b> total points scored by players on the bench.</li>
