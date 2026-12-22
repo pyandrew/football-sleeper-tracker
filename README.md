@@ -56,7 +56,7 @@ Five views, switched with the **Table / Points / Schedule / By week / Results** 
 
 **Table:** one row per team, ranked by record, then points for. A dashed line under 4th place marks the playoff cut.
 
-- **Playoff marks:** shown before the manager's name and updated each week: **\*** clinched the top seed, **X** clinched a playoff spot, **E** eliminated. A tie in wins counts as a threat, since points for decides it and can still change, so a mark only appears once it's certain. A legend sits under the table.
+- **Playoff marks:** shown before the manager's name and updated each week: **\*** clinched the top seed, **X** clinched a playoff spot, **E** eliminated. A tie in wins counts as a threat, since points for decides it and can still change, so a mark only appears once it's certain. Once the regular season ends, the final order settles every mark: \* for 1st, X for the other playoff teams, E for everyone else. A legend sits under the table.
 
 | Column | What it shows |
 |---|---|
@@ -125,6 +125,7 @@ A summary of the keeper rules from `config.js`, plus a link to the full rules pa
 
 ### Phone layout (screens under 640px)
 - The top bar is one row you swipe sideways, instead of several pinned rows.
+- The Standings view buttons get their own full-width row under the title, with the Schedule team picker on the line below, so nothing runs past the screen edge.
 - In the standings, the # and Manager columns stay in place while swiping. The Team column is hidden.
 - In rosters, the player name column stays in place while swiping through the keeper years.
 - The small keep numbers and draft years are hidden.
