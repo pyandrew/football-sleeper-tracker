@@ -227,7 +227,9 @@
     const regWeeks = (ls.playoff_week_start || 99) - 1;
     const left = Math.max(0, Math.min(regWeeks, 18) - d.matchups.length);
     teams.forEach((t) => { t.curW = t.w + t.t / 2; t.maxW = t.curW + left; });
-    teams.forEach((t) => {
+    teams.forEach((t, i) => {
+      // Regular season over: the final order (record, then points for) settles every mark.
+      if (left === 0) { t.mark = i === 0 ? "*" : i < playoffTeams ? "X" : "E"; return; }
       const others = teams.filter((o) => o !== t);
       const canCatch = others.filter((o) => o.maxW >= t.curW).length;
       const surelyAhead = others.filter((o) => o.curW > t.maxW).length;
