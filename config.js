@@ -20,7 +20,8 @@ window.TRACKER_CONFIG = {
   undraftedKeeperRound: 8,          // undrafted waiver pickups: 1st keep costs this round
   keepOffsets: [1, 4, 9, 16],       // rounds earlier than the draft round for 1st..4th keep
   keeperSeasons: ["2027", "2028", "2029", "2030"],
-  pickSeasons: ["2027", "2028"],    // seasons shown in the draft-pick trade tables
+  pickSeasons: ["2027", "2028"],
+  toiletBowl: true,                 // Sleeper losers bracket is a Toilet Bowl (losers advance); false for a Consolation Bracket    // seasons shown in the draft-pick trade tables
   rounds: 18,
 
   rulesText: [
