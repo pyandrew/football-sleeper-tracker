@@ -346,7 +346,19 @@
         const t = teams.find((x) => x.id === champ.w) || {};
         banner = { season: d.league.season, name: w.name, team: t.team || "", noName: !!t.noName, opp: l.name, ws: w.score, ls: l.score, rec: `${t.w}-${t.l}${t.t ? "-" + t.t : ""}`, seed: w.seed };
       }
-      playoffs = { games, consGames, idle, banner, champion: champ && champ.w ? rid2person[champ.w] : null, draft, curRound: pRound };
+      // Last-place banner: the loser of the toilet-bowl game between the two round-1 losers. Worked out from
+      // the scores, so it doesn't depend on how Sleeper labels "winner" in the losers bracket.
+      let poo = null;
+      const lose = (g) => (g.a.score != null && g.b.score != null && g.a.rid && g.b.rid ? (g.a.score < g.b.score ? g.a : g.b) : null);
+      const r1Losers = new Set(consGames.filter((g) => g.r === 1).map(lose).filter(Boolean).map((x) => x.rid));
+      const pooGame = r1Losers.size === 2 && consGames.find((g) => g.r === 2 && r1Losers.has(g.a.rid) && r1Losers.has(g.b.rid));
+      const pooLoser = pooGame && lose(pooGame);
+      if (pooLoser) {
+        const other = pooGame.a === pooLoser ? pooGame.b : pooGame.a;
+        const t = teams.find((x) => x.id === pooLoser.rid) || {};
+        poo = { season: d.league.season, name: pooLoser.name, opp: other.name, ls: pooLoser.score, ws: other.score, rec: `${t.w}-${t.l}${t.t ? "-" + t.t : ""}` };
+      }
+      playoffs = { games, consGames, idle, banner, poo, champion: champ && champ.w ? rid2person[champ.w] : null, draft, curRound: pRound };
     }
     // Next season's draft position badge: playoff teams get picks 7-10 (exact once the final is played),
     // everyone else is in the lottery for picks 1-6. Follows the playoff marks until the regular season ends.
@@ -490,6 +502,10 @@
   function championBanner(b) {
     const score = b.ws != null && b.ls != null ? `, <b>${b.ws.toFixed(1)}–${b.ls.toFixed(1)}</b>` : "";
     return `<section class="champ-banner"><div class="cb-cup" aria-hidden="true">🏆</div><div class="cb-txt"><div class="cb-k">${esc(b.season)} League Champion</div><div class="cb-n">${esc(b.name)}${b.team && !b.noName ? `<small>${esc(b.team)}</small>` : ""}</div><div class="cb-s">Beat <b>${esc(b.opp)}</b> in the final${score} · ${esc(b.rec)} regular season${b.seed ? `, #${b.seed} seed` : ""}</div></div></section>`;
+  }
+
+  function pooBanner(b) {
+    return `<section class="poo-banner"><div class="pb-i" aria-hidden="true">💩</div><div><div class="pb-k">${esc(b.season)} Toilet Bowl · Last place</div><div class="pb-n">${esc(b.name)}</div><div class="pb-s">Lost the toilet bowl final to <b>${esc(b.opp)}</b>, <b>${b.ls.toFixed(1)}–${b.ws.toFixed(1)}</b> · ${esc(b.rec)} regular season</div></div></section>`;
   }
 
   function playoffsView(p) {
@@ -675,6 +691,7 @@
     app.innerHTML = `
       <nav class="teams"><div class="nav-row">${nav}<span class="sep sep-main" aria-hidden="true"></span><a class="info" href="#rules">Keeper rules</a><span class="sep" aria-hidden="true"></span><a class="info" href="rules.html">Full league rules</a><span class="sep" aria-hidden="true"></span><a class="info" href="https://ordinarygentlemen.pages.dev/">League history</a></div></nav>
       ${m.playoffs && m.playoffs.banner ? championBanner(m.playoffs.banner) : ""}
+      ${m.playoffs && m.playoffs.poo ? pooBanner(m.playoffs.poo) : ""}
       ${m.ticker ? tickerView(m.ticker) : ""}
       ${m.alerts.length ? `<section class="alerts"><h2>Lineup alerts <span class="sub">· Week ${m.curWeek}</span></h2>${m.alerts.map((a) => `<div class="alert"><b>${esc(a.who)}</b> ${a.text}</div>`).join("")}</section>` : ""}
       ${m.playoffs ? playoffsView(m.playoffs) : ""}
