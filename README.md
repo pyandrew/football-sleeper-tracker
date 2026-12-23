@@ -44,8 +44,10 @@ A red banner just above the standings. It scrolls with the page and isn't pinned
 
 A starter only counts while his game hasn't kicked off. Problems found after kickoff aren't shown, and neither are open roster spots. The banner hides when nothing needs fixing. Injury statuses come from Sleeper's player list, which each browser refreshes hourly, and bye weeks and kickoff status come from Sleeper's NFL schedule.
 
-### Champion banner
+### Champion and last-place banners
 Once Sleeper records the championship result, a gold banner appears under the team links, above everything else: "{season} League Champion", the winner's name and team name, the final opponent and score, and their regular-season record and seed. It stays up through the off-season until the league ID is switched to the next season.
+
+Once the toilet-bowl final is played, a smaller brown 💩 banner sits under it: "{season} Toilet Bowl · Last place", the last-place manager's name (no team name), who beat them and the score, and their regular-season record. Last place is worked out from the scores (the lower score in the week-17 game between the two week-16 losers), so it doesn't rely on how Sleeper labels winners in the losers bracket.
 
 ### Playoffs
 Appears automatically from the first playoff week (week 16), between the lineup alerts and the standings, and stays up after the final. Add `?playoffs` to the address to preview it early.
