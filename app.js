@@ -529,8 +529,8 @@
     const status = p.champion ? `${esc(p.champion)} wins the championship 🏆` : p.curRound >= 1 ? (r2.length && p.curRound >= 2 ? "Week 17 · championship week" : "Week 16 · semifinals") : "Bracket preview";
     const c1 = (p.consGames || []).filter((g) => g.r === 1).sort((a, b) => a.m - b.m);
     const c2 = (p.consGames || []).filter((g) => g.r === 2).sort((a, b) => (a.p || 9) - (b.p || 9));
-    // Teams in neither bracket get a "Void" card at the top of both weeks (they sit between the playoffs and the bowl).
-    const voidCard = (wk) => p.idle && p.idle.length ? `<div><p class="pm-label">Void · Week ${wk}</p><div class="pm pm-void">${p.idle.map((x) => `<div class="pm-team"><span class="pm-seed">${x.seed || ""}</span><span class="pm-name">${esc(x.name)}</span><span class="pm-score">no game</span></div>`).join("")}</div></div>` : "";
+    // Teams in neither bracket: one slim "Void" strip above the bracket (they sit between the playoffs and the bowl).
+    const voidStrip = (from, to) => p.idle && p.idle.length ? `<div class="pm-voidstrip"><b>Void</b>${p.idle.map((x) => `<span><span class="pm-seed">${x.seed || ""}</span>${esc(x.name)}</span>`).join("")}<span class="pm-ng">no games weeks ${from}–${to}</span></div>` : "";
     const wk1 = c1.length ? c1[0].week : "", wk2 = wk1 ? wk1 + 1 : "";
     let consBody;
     if (C.toiletBowl) {
@@ -542,16 +542,16 @@
       const lastG = r1Losers.size === 2 ? known.find((g) => r1Losers.has(g.a.rid) && r1Losers.has(g.b.rid)) : null;
       const seventhG = r1Losers.size === 2 ? known.find((g) => !r1Losers.has(g.a.rid) && !r1Losers.has(g.b.rid)) : null;
       const ph = (which) => ({ week: wk2, a: { label: `${which} of toilet bowl 1` }, b: { label: `${which} of toilet bowl 2` } });
-      const col1 = voidCard(wk1) + c1.map((g) => card(g, `Toilet bowl ${g.m}`)).join("");
-      const col2 = voidCard(wk2) + card(seventhG || ph("Winner"), "7th place") + card(lastG || ph("Loser"), "Last place 💩");
-      consBody = `<div class="pm-bracket"><div class="pm-col">${col1}</div><div class="pm-arrow" aria-hidden="true">›</div><div class="pm-col">${col2}</div></div>`;
+      const col1 = c1.map((g) => card(g, `Toilet bowl ${g.m}`)).join("");
+      const col2 = card(seventhG || ph("Winner"), "7th place") + card(lastG || ph("Loser"), "Last place 💩");
+      consBody = voidStrip(wk1, wk2) + `<div class="pm-bracket"><div class="pm-col">${col1}</div><div class="pm-arrow" aria-hidden="true">›</div><div class="pm-col">${col2}</div></div>`;
     } else {
       const grid = bracketGrid(c1, c2, (g) => `Consolation ${g.m}`, (g) => (g.p === 1 ? "Consolation final" : g.p === 3 ? "Consolation 3rd place" : "Round 2"));
-      consBody = p.idle && p.idle.length ? grid.replace('<div class="pm-col">', `<div class="pm-col">${voidCard(wk1)}`).replace(/(<div class="pm-arrow"[^>]*>›<\/div><div class="pm-col">)/, `$1${voidCard(wk2)}`) : grid;
+      consBody = voidStrip(wk1, wk2) + grid;
     }
     const consName = C.toiletBowl ? "Toilet bowl" : "Consolation";
-    const cons = c1.length ? `<div id="pm-cons" hidden><h3 class="pm-cons-h">${consName}</h3>${consBody}</div>` : "";
-    return `<section id="playoffs"><div class="sec-head"><h2>Playoffs</h2><span class="sub">${status}</span>${c1.length ? `<label class="show-all"><input type="checkbox" id="pm-cons-box"> Show ${C.toiletBowl ? "toilet bowl" : "consolation"}</label>` : ""}</div>
+    const cons = c1.length ? `<div id="pm-cons"><h3 class="pm-cons-h">${consName}</h3>${consBody}</div>` : "";
+    return `<section id="playoffs"><div class="sec-head"><h2>Playoffs</h2><span class="sub">${status}</span>${c1.length ? `<label class="show-all"><input type="checkbox" id="pm-cons-box" checked> Show ${C.toiletBowl ? "toilet bowl" : "consolation"}</label>` : ""}</div>
       <div class="pm-bracket"><div class="pm-col">${r1.map((g) => card(g, `Semifinal ${g.m}`)).join("")}</div>
       <div class="pm-arrow" aria-hidden="true">›</div>
       <div class="pm-col">${r2.map((g) => card(g, title2(g))).join("")}</div></div>
