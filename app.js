@@ -530,7 +530,7 @@
     const c1 = (p.consGames || []).filter((g) => g.r === 1).sort((a, b) => a.m - b.m);
     const c2 = (p.consGames || []).filter((g) => g.r === 2).sort((a, b) => (a.p || 9) - (b.p || 9));
     // Teams in neither bracket: one slim "Void" strip above the bracket (they sit between the playoffs and the bowl).
-    const voidStrip = (from, to) => p.idle && p.idle.length ? `<div class="pm-voidstrip"><b>Void</b>${p.idle.map((x) => `<span><span class="pm-seed">${x.seed || ""}</span>${esc(x.name)}</span>`).join("")}<span class="pm-ng">no games weeks ${from}–${to}</span></div>` : "";
+    const voidStrip = (from, to) => p.idle && p.idle.length ? `<div class="pm-voidstrip">${p.idle.map((x) => `<span><span class="pm-seed">${x.seed || ""}</span>${esc(x.name)}</span>`).join("")}<span class="pm-ng">no games weeks ${from}–${to}</span></div>` : "";
     const wk1 = c1.length ? c1[0].week : "", wk2 = wk1 ? wk1 + 1 : "";
     let consBody;
     if (C.toiletBowl) {
@@ -544,13 +544,14 @@
       const ph = (which) => ({ week: wk2, a: { label: `${which} of toilet bowl 1` }, b: { label: `${which} of toilet bowl 2` } });
       const col1 = c1.map((g) => card(g, `Toilet bowl ${g.m}`)).join("");
       const col2 = card(seventhG || ph("Winner"), "7th place") + card(lastG || ph("Loser"), "Last place 💩");
-      consBody = voidStrip(wk1, wk2) + `<div class="pm-bracket"><div class="pm-col">${col1}</div><div class="pm-arrow" aria-hidden="true">›</div><div class="pm-col">${col2}</div></div>`;
+      consBody = `<div class="pm-bracket"><div class="pm-col">${col1}</div><div class="pm-arrow" aria-hidden="true">›</div><div class="pm-col">${col2}</div></div>`;
     } else {
       const grid = bracketGrid(c1, c2, (g) => `Consolation ${g.m}`, (g) => (g.p === 1 ? "Consolation final" : g.p === 3 ? "Consolation 3rd place" : "Round 2"));
-      consBody = voidStrip(wk1, wk2) + grid;
+      consBody = grid;
     }
     const consName = C.toiletBowl ? "Toilet bowl" : "Consolation";
-    const cons = c1.length ? `<div id="pm-cons"><h3 class="pm-cons-h">${consName}</h3>${consBody}</div>` : "";
+    // Limbo bowl first (seeds 5-6 come before the bowl), under its own heading, then the toilet bowl.
+    const cons = c1.length ? `<div id="pm-cons">${voidStrip(wk1, wk2) ? `<h3 class="pm-cons-h">Limbo bowl</h3>${voidStrip(wk1, wk2)}` : ""}<h3 class="pm-cons-h">${consName}</h3>${consBody}</div>` : "";
     return `<section id="playoffs"><div class="sec-head"><h2>Playoffs</h2><span class="sub">${status}</span>${c1.length ? `<label class="show-all"><input type="checkbox" id="pm-cons-box" checked> Show ${C.toiletBowl ? "toilet bowl" : "consolation"}</label>` : ""}</div>
       <div class="pm-bracket"><div class="pm-col">${r1.map((g) => card(g, `Semifinal ${g.m}`)).join("")}</div>
       <div class="pm-arrow" aria-hidden="true">›</div>
