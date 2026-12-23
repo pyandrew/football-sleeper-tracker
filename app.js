@@ -336,7 +336,10 @@
       const draft = { 10: champ && champ.w ? rid2person[champ.w] : null, 9: champ && champ.l ? rid2person[champ.l] : null, 7: third && third.w ? rid2person[third.w] : null, 8: third && third.l ? rid2person[third.l] : null };
       if (champ && champ.w) { draftSlot[champ.w] = [10, "Champion 👑"]; draftSlot[champ.l] = [9, "Runner-up"]; }
       if (third && third.w) { draftSlot[third.w] = [7, "3rd place"]; draftSlot[third.l] = [8, "4th place"]; }
-      playoffs = { games, consGames, champion: champ && champ.w ? rid2person[champ.w] : null, draft, curRound: pRound };
+      // Teams in neither bracket (between the playoff teams and the consolation bracket) have no games left.
+      const inBracket = new Set([...(d.bracket || []), ...(d.consolation || [])].flatMap((b) => [b.t1, b.t2]).filter((x) => typeof x === "number"));
+      const idle = inBracket.size ? teams.filter((t) => !inBracket.has(t.id)).map((t) => t.person) : [];
+      playoffs = { games, consGames, idle, champion: champ && champ.w ? rid2person[champ.w] : null, draft, curRound: pRound };
     }
     // Next season's draft position badge: playoff teams get picks 7-10 (exact once the final is played),
     // everyone else is in the lottery for picks 1-6. Follows the playoff marks until the regular season ends.
@@ -490,7 +493,7 @@
     const status = p.champion ? `${esc(p.champion)} wins the championship 🏆` : p.curRound >= 1 ? (r2.length && p.curRound >= 2 ? "Week 17 · championship week" : "Week 16 · semifinals") : "Bracket preview";
     const c1 = (p.consGames || []).filter((g) => g.r === 1).sort((a, b) => a.m - b.m);
     const c2 = (p.consGames || []).filter((g) => g.r === 2).sort((a, b) => (a.p || 9) - (b.p || 9));
-    const cons = c1.length ? `<div id="pm-cons" hidden><h3 class="pm-cons-h">Consolation</h3>${bracketGrid(c1, c2, (g) => `Consolation ${g.m}`, (g) => (g.p === 1 ? "Consolation final" : g.p === 3 ? "Consolation 3rd place" : "Round 2"))}</div>` : "";
+    const cons = c1.length ? `<div id="pm-cons" hidden><h3 class="pm-cons-h">Consolation</h3>${bracketGrid(c1, c2, (g) => `Consolation ${g.m}`, (g) => (g.p === 1 ? "Consolation final" : g.p === 3 ? "Consolation 3rd place" : "Round 2"))}${p.idle && p.idle.length ? `<p class="note">${esc(p.idle.length > 1 ? p.idle.slice(0, -1).join(", ") + " and " + p.idle[p.idle.length - 1] : p.idle[0])}: season over (no playoff or consolation games)</p>` : ""}</div>` : "";
     return `<section id="playoffs"><div class="sec-head"><h2>Playoffs</h2><span class="sub">${status}</span>${c1.length ? '<label class="show-all"><input type="checkbox" id="pm-cons-box"> Show consolation</label>' : ""}</div>
       <div class="pm-bracket"><div class="pm-col">${r1.map((g) => card(g, `Semifinal ${g.m}`)).join("")}</div>
       <div class="pm-arrow" aria-hidden="true">›</div>
