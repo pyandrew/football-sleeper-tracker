@@ -530,7 +530,7 @@
     const c1 = (p.consGames || []).filter((g) => g.r === 1).sort((a, b) => a.m - b.m);
     const c2 = (p.consGames || []).filter((g) => g.r === 2).sort((a, b) => (a.p || 9) - (b.p || 9));
     // Teams in neither bracket: one slim "Void" strip above the bracket (they sit between the playoffs and the bowl).
-    const voidStrip = (from, to) => p.idle && p.idle.length ? `<div class="pm-voidstrip">${p.idle.map((x) => `<span><span class="pm-seed">${x.seed || ""}</span>${esc(x.name)}</span>`).join("")}<span class="pm-ng">no games weeks ${from}–${to}</span></div>` : "";
+    const voidStrip = (from, to) => p.idle && p.idle.length ? `<div class="pm-voidstrip"><span class="limbo" tabindex="0">${p.idle.map((x) => `<span><span class="pm-seed">${x.seed || ""}</span>${esc(x.name)}</span>`).join("")}${C.limboImage ? `<span class="limbo-pop"><img src="${esc(C.limboImage)}" alt=""></span>` : ""}</span><span class="pm-ng">no games weeks ${from}–${to}</span></div>` : "";
     const wk1 = c1.length ? c1[0].week : "", wk2 = wk1 ? wk1 + 1 : "";
     let consBody;
     if (C.toiletBowl) {
@@ -551,7 +551,7 @@
     }
     const consName = C.toiletBowl ? "Toilet bowl" : "Consolation";
     // Limbo bowl first (seeds 5-6 come before the bowl), under its own heading, then the toilet bowl.
-    const cons = c1.length ? `<div id="pm-cons">${voidStrip(wk1, wk2) ? `<h3 class="pm-cons-h"><span class="limbo" tabindex="0">Limbo bowl${C.limboImage ? `<span class="limbo-pop"><img src="${esc(C.limboImage)}" alt=""></span>` : ""}</span></h3>${voidStrip(wk1, wk2)}` : ""}<h3 class="pm-cons-h">${consName}</h3>${consBody}</div>` : "";
+    const cons = c1.length ? `<div id="pm-cons">${voidStrip(wk1, wk2) ? `<h3 class="pm-cons-h">Limbo bowl</h3>${voidStrip(wk1, wk2)}` : ""}<h3 class="pm-cons-h">${consName}</h3>${consBody}</div>` : "";
     return `<section id="playoffs"><div class="sec-head"><h2>Playoffs</h2><span class="sub">${status}</span>${c1.length ? `<label class="show-all"><input type="checkbox" id="pm-cons-box" checked> Show ${C.toiletBowl ? "toilet bowl" : "consolation"}</label>` : ""}</div>
       <div class="pm-bracket"><div class="pm-col">${r1.map((g) => card(g, `Semifinal ${g.m}`)).join("")}</div>
       <div class="pm-arrow" aria-hidden="true">›</div>
