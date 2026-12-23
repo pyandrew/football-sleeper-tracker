@@ -21,6 +21,7 @@ window.TRACKER_CONFIG = {
   keepOffsets: [1, 4, 9, 16],       // rounds earlier than the draft round for 1st..4th keep
   keeperSeasons: ["2027", "2028", "2029", "2030"],
   pickSeasons: ["2027", "2028"],
+  limboImage: "limbo.svg",          // image that pops up when hovering "Limbo bowl"; swap the file or change the name (or "" for none)
   toiletBowl: true,                 // Sleeper losers bracket is a Toilet Bowl (losers advance); false for a Consolation Bracket    // seasons shown in the draft-pick trade tables
   rounds: 18,
 
