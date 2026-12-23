@@ -116,6 +116,16 @@
   .pm-win .pm-name, .pm-win .pm-score { color:#4ade80; }
   .pm-out { opacity:.55; }
   .pm-tbd .pm-name { color:var(--muted); font-style:italic; }
+  .champ-banner { position:relative; overflow:hidden; border-radius:12px; padding:16px 18px; margin:0 0 16px; background:linear-gradient(120deg,#2a2210 0%,#3a2d0c 45%,#1f1a0d 100%); border:1px solid #6b5520; display:flex; align-items:center; gap:16px; }
+  .champ-banner::before { content:""; position:absolute; inset:0; background:radial-gradient(circle at 12% 50%,rgba(255,214,102,.22),transparent 45%); pointer-events:none; }
+  .cb-cup { position:relative; font-size:40px; line-height:1; }
+  .cb-txt { position:relative; min-width:0; }
+  .cb-k { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#f5c451; font-weight:700; }
+  .cb-n { font-size:24px; font-weight:800; color:#fff3cf; margin:2px 0 1px; }
+  .cb-n small { font-size:14px; font-weight:600; color:#d9c48c; margin-left:8px; }
+  .cb-s { font-size:12.5px; color:#cbb67e; }
+  .cb-s b { color:#fff3cf; }
+  @media (max-width: 640px) { .champ-banner { padding:12px 14px; gap:12px; } .cb-cup { font-size:30px; } .cb-n { font-size:20px; } .cb-n small { display:block; margin:0; font-size:13px; } }
   .pm-cons-h { margin:16px 0 8px; font-size:14px; color:var(--muted); }
   .pm-draft { margin-top:14px; border-top:1px solid var(--line); padding-top:10px; }
   .pm-draft h3 { margin:0 0 6px; font-size:14px; }
@@ -218,8 +228,8 @@
 </header>
 <main id="app"></main>
 <footer>Data comes live from Sleeper each time the page loads. Keeper costs follow the league rules in config.js.</footer>
-<script src="config.js?v=71"></script>
-<script src="app.js?v=71"></script>
+<script src="config.js?v=72"></script>
+<script src="app.js?v=72"></script>
 <button id="to-top" type="button" aria-label="Back to top" title="Back to top">&uarr; Back to top</button>
 <script>
   (function () {

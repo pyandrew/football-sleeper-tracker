@@ -339,7 +339,14 @@
       // Teams in neither bracket (between the playoff teams and the consolation bracket) have no games left.
       const inBracket = new Set([...(d.bracket || []), ...(d.consolation || [])].flatMap((b) => [b.t1, b.t2]).filter((x) => typeof x === "number"));
       const idle = inBracket.size ? teams.filter((t) => !inBracket.has(t.id)).map((t) => t.person) : [];
-      playoffs = { games, consGames, idle, champion: champ && champ.w ? rid2person[champ.w] : null, draft, curRound: pRound };
+      // Champion banner (shown at the top once the final is decided, through the off-season).
+      let banner = null;
+      if (champ && champ.w) {
+        const w = champ.a.rid === champ.w ? champ.a : champ.b, l = champ.a.rid === champ.w ? champ.b : champ.a;
+        const t = teams.find((x) => x.id === champ.w) || {};
+        banner = { season: d.league.season, name: w.name, team: t.team || "", noName: !!t.noName, opp: l.name, ws: w.score, ls: l.score, rec: `${t.w}-${t.l}${t.t ? "-" + t.t : ""}`, seed: w.seed };
+      }
+      playoffs = { games, consGames, idle, banner, champion: champ && champ.w ? rid2person[champ.w] : null, draft, curRound: pRound };
     }
     // Next season's draft position badge: playoff teams get picks 7-10 (exact once the final is played),
     // everyone else is in the lottery for picks 1-6. Follows the playoff marks until the regular season ends.
@@ -480,6 +487,11 @@
   const scheduleControls = (m) => `<div class="sched-bar" id="sched-bar" hidden><label>Team <select id="sched-team"><option value="">All teams</option>${m.teams.map((t) => `<option value="${t.id}">${esc(t.person)}</option>`).join("")}</select></label><label class="show-all" id="sched-rem-wrap" hidden><input type="checkbox" id="sched-rem" checked> Remaining games only</label></div>`;
 
   // Playoffs: winners bracket only. Scores appear once a playoff week is final; live scoring stays in Sleeper.
+  function championBanner(b) {
+    const score = b.ws != null && b.ls != null ? `, <b>${b.ws.toFixed(1)}–${b.ls.toFixed(1)}</b>` : "";
+    return `<section class="champ-banner"><div class="cb-cup" aria-hidden="true">🏆</div><div class="cb-txt"><div class="cb-k">${esc(b.season)} League Champion</div><div class="cb-n">${esc(b.name)}${b.team && !b.noName ? `<small>${esc(b.team)}</small>` : ""}</div><div class="cb-s">Beat <b>${esc(b.opp)}</b> in the final${score} · ${esc(b.rec)} regular season${b.seed ? `, #${b.seed} seed` : ""}</div></div></section>`;
+  }
+
   function playoffsView(p) {
     const side = (x, g) => x.rid
       ? `<div class="pm-team${g.w && x.won ? " pm-win" : ""}${g.w && !x.won ? " pm-out" : ""}"><span class="pm-seed">${x.seed || ""}</span><span class="pm-name">${esc(x.name)}${g.p === 1 && x.won ? " 🏆" : ""}</span><span class="pm-score">${x.score != null ? x.score.toFixed(1) : ""}</span></div>`
@@ -662,6 +674,7 @@
 
     app.innerHTML = `
       <nav class="teams"><div class="nav-row">${nav}<span class="sep sep-main" aria-hidden="true"></span><a class="info" href="#rules">Keeper rules</a><span class="sep" aria-hidden="true"></span><a class="info" href="rules.html">Full league rules</a><span class="sep" aria-hidden="true"></span><a class="info" href="https://ordinarygentlemen.pages.dev/">League history</a></div></nav>
+      ${m.playoffs && m.playoffs.banner ? championBanner(m.playoffs.banner) : ""}
       ${m.ticker ? tickerView(m.ticker) : ""}
       ${m.alerts.length ? `<section class="alerts"><h2>Lineup alerts <span class="sub">· Week ${m.curWeek}</span></h2>${m.alerts.map((a) => `<div class="alert"><b>${esc(a.who)}</b> ${a.text}</div>`).join("")}</section>` : ""}
       ${m.playoffs ? playoffsView(m.playoffs) : ""}
