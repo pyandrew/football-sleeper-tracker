@@ -551,8 +551,8 @@
     }
     const consName = C.toiletBowl ? "Toilet bowl" : "Consolation";
     // Limbo bowl first (seeds 5-6 come before the bowl), under its own heading, then the toilet bowl.
-    const cons = c1.length ? `<div id="pm-cons">${voidStrip(wk1, wk2) ? `<h3 class="pm-cons-h">Limbo bowl</h3>${voidStrip(wk1, wk2)}` : ""}<h3 class="pm-cons-h">${consName}</h3>${consBody}</div>` : "";
-    return `<section id="playoffs"><div class="sec-head"><h2>Playoffs</h2><span class="sub">${status}</span>${c1.length ? `<label class="show-all"><input type="checkbox" id="pm-cons-box" checked> Show ${C.toiletBowl ? "toilet bowl" : "consolation"}</label>` : ""}</div>
+    const cons = c1.length ? `<div id="pm-cons" hidden>${voidStrip(wk1, wk2) ? `<h3 class="pm-cons-h">Limbo bowl</h3>${voidStrip(wk1, wk2)}` : ""}<h3 class="pm-cons-h">${consName}</h3>${consBody}</div>` : "";
+    return `<section id="playoffs"><div class="sec-head"><h2>Playoffs</h2><span class="sub">${status}</span>${c1.length ? `<label class="show-all"><input type="checkbox" id="pm-cons-box"> Show ${C.toiletBowl ? "toilet bowl" : "consolation"}</label>` : ""}</div>
       <div class="pm-bracket"><div class="pm-col">${r1.map((g) => card(g, `Semifinal ${g.m}`)).join("")}</div>
       <div class="pm-arrow" aria-hidden="true">›</div>
       <div class="pm-col">${r2.map((g) => card(g, title2(g))).join("")}</div></div>
