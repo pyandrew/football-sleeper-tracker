@@ -69,7 +69,7 @@
     // Score ticker: this week's matchups plus Sleeper's player projections (for each team's projected final).
     let tickerWeek = null, tickerMatchups = null, tickerProj = null;
     const lastFantasyWeek = (ls.playoff_week_start || 99) - 1 + (bracket ? pWeeks : 2);
-    if (state && state.week && league.status === "in_season" && (state.display_week || state.week) <= lastFantasyWeek) {
+    if (state && state.week && (league.status === "in_season" || league.status === "post_season") && (state.display_week || state.week) <= lastFantasyWeek) {
       // Follow the week Sleeper's app shows (display_week), which only rolls over once the previous week is wrapped up.
       tickerWeek = state.display_week || state.week;
       tickerMatchups = await getJSON(`${API}/league/${L}/matchups/${tickerWeek}`).catch(() => null);
@@ -274,7 +274,7 @@
     // During the playoffs, only teams with a bracket game this week are checked.
     const pRound = curWeek && ls.playoff_week_start ? curWeek - ls.playoff_week_start + 1 : 0;
     const playoffAlive = d.bracket && pRound >= 1 ? new Set(d.bracket.filter((b) => b.r === pRound).flatMap((b) => [b.t1, b.t2]).filter(Boolean)) : null;
-    if (d.schedule && curWeek && d.league.status === "in_season" && (curWeek <= regWeeks || playoffAlive)) {
+    if (d.schedule && curWeek && (d.league.status === "in_season" || d.league.status === "post_season") && (curWeek <= regWeeks || playoffAlive)) {
       const games = {};
       for (const g of d.schedule.filter((x) => x.week === curWeek)) { games[g.home] = g; games[g.away] = g; }
       const slots = d.league.roster_positions || [];
@@ -410,7 +410,7 @@
             return sum + (st === "complete" || !st ? act : st === "in_game" ? Math.max(act, pr) : pr);
           }, 0);
         }
-        return { name: rid2person[x.roster_id], score: x.points || 0, left, proj, seasonPF: (teams.find((t) => t.id === x.roster_id) || {}).pf || 0 };
+        return { rid: x.roster_id, name: rid2person[x.roster_id], score: x.points || 0, left, proj, seasonPF: (teams.find((t) => t.id === x.roster_id) || {}).pf || 0 };
       };
       const pairs = {};
       for (const x of d.tickerMatchups) if (x.matchup_id != null) (pairs[x.matchup_id] = pairs[x.matchup_id] || []).push(x);
@@ -516,12 +516,24 @@
     return `<section class="poo-banner"><div class="pb-i" aria-hidden="true">💩</div><div><div class="pb-k">${esc(b.season)} Toilet Bowl · Last place</div><div class="pb-n">${esc(b.name)}</div><div class="pb-s">Lost the toilet bowl final to <b>${esc(b.opp)}</b>, <b>${b.ls.toFixed(1)}–${b.ws.toFixed(1)}</b> · ${esc(b.rec)} regular season</div></div></section>`;
   }
 
-  function playoffsView(p) {
+  function playoffsView(p, tk) {
+    // This week's games show the same live info as the ticker (score, starters left, projected final)
+    // until Sleeper finalises the week; then the final score shows on its own.
+    const live = {};
+    if (tk && tk.mode !== "upcoming") for (const [a, b] of tk.games) { live[a.rid] = { ...a, lead: a.score > b.score, done: !a.left && !b.left }; live[b.rid] = { ...b, lead: b.score > a.score, done: !a.left && !b.left }; }
+    const liveFor = (g) => (tk && g.week === tk.week && g.a.rid && g.b.rid && g.a.score == null && live[g.a.rid] && live[g.b.rid] ? [live[g.a.rid], live[g.b.rid]] : null);
+    const liveSide = (x, L, done) => `<div class="pm-team pm-live"><span class="pm-seed">${x.seed || ""}</span><span class="pm-name${L.lead ? " pm-lead" : ""}">${esc(x.name)}</span><span class="pm-score${L.lead ? " pm-lead" : ""}">${L.score.toFixed(1)}</span>${done ? "" : `<span class="pm-x pm-sep">${L.left}</span><span class="pm-x">${L.proj != null ? L.proj.toFixed(1) : ""}</span>`}</div>`;
     const side = (x, g) => x.rid
       ? `<div class="pm-team${g.w && x.won ? " pm-win" : ""}${g.w && !x.won ? " pm-out" : ""}"><span class="pm-seed">${x.seed || ""}</span><span class="pm-name">${esc(x.name)}${g.p === 1 && x.won ? " 🏆" : ""}</span><span class="pm-score">${x.score != null ? x.score.toFixed(1) : ""}</span></div>`
       : `<div class="pm-team pm-tbd"><span class="pm-seed"></span><span class="pm-name">${esc(x.label)}</span></div>`;
     const bracketGrid = (r1, r2, t1, t2) => `<div class="pm-bracket"><div class="pm-col">${r1.map((g) => card(g, t1(g))).join("")}</div><div class="pm-arrow" aria-hidden="true">›</div><div class="pm-col">${r2.map((g) => card(g, t2(g))).join("")}</div></div>`;
-    const card = (g, title) => `<div><p class="pm-label">${title} · Week ${g.week}</p><div class="pm${g.p === 1 && !g.cons ? " pm-final" : ""}">${side(g.a, g)}${side(g.b, g)}</div></div>`;
+    const card = (g, title) => {
+      const L = liveFor(g);
+      const done = L && L[0].done;
+      const head = L ? `<div class="pm-team pm-live pm-hd"><span class="pm-seed"></span><span class="pm-name">${done ? "" : '<span class="tk-live">LIVE</span>'}</span><span class="pm-score">Score</span>${done ? "" : '<span class="pm-x pm-sep">Left</span><span class="pm-x">Proj</span>'}</div>` : "";
+      const rows = L ? liveSide(g.a, L[0], done) + liveSide(g.b, L[1], done) : side(g.a, g) + side(g.b, g);
+      return `<div><p class="pm-label">${title} · Week ${g.week}</p><div class="pm${g.p === 1 && !g.cons ? " pm-final" : ""}">${head}${rows}</div></div>`;
+    };
     const r1 = p.games.filter((g) => g.r === 1).sort((a, b) => a.m - b.m);
     const r2 = p.games.filter((g) => g.r === 2).sort((a, b) => (a.p || 9) - (b.p || 9));
     const title2 = (g) => (g.p === 1 ? "Championship 🏆" : g.p === 3 ? "3rd place" : "Round 2");
@@ -724,7 +736,7 @@
       ${m.playoffs && m.playoffs.poo ? pooBanner(m.playoffs.poo) : ""}
       ${m.ticker ? tickerView(m.ticker) : ""}
       ${m.alerts.length ? `<section class="alerts"><h2>Lineup alerts <span class="sub">· Week ${m.curWeek}</span></h2>${m.alerts.map((a) => `<div class="alert"><b>${esc(a.who)}</b> ${a.text}</div>`).join("")}</section>` : ""}
-      ${m.playoffs ? playoffsView(m.playoffs) : ""}
+      ${m.playoffs ? playoffsView(m.playoffs, m.ticker) : ""}
       <section id="standings">
         <div class="sec-head"><h2>Standings</h2>${bump ? scheduleControls(m) : ""}${bump ? `<div class="seg" role="tablist"><button type="button" class="on" data-view="table">Table</button><button type="button" data-view="points">Points</button><button type="button" data-view="schedule">Schedule</button><button type="button" data-view="chart">By week</button><button type="button" data-view="results">Results</button></div>` : ""}</div>
         <div data-pane="table"><div class="scroll"><table class="standings"><thead><tr><th class="num c-rank">#</th><th class="c-mgr">Manager</th><th class="c-team">Team</th><th class="num">Record</th>${m.showME ? '<th class="num" title="Magic / elimination number">M/E #<sup class="fn">1</sup></th>' : ""}<th class="num">Diff</th><th class="num">Luck<sup class="fn">2</sup></th></tr></thead><tbody>${standings}</tbody></table></div>
