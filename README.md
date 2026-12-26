@@ -28,7 +28,7 @@ Dark mode only, styled to match Sleeper.
 - A floating **↑ Back to top** button appears after scrolling down.
 
 ### Score ticker
-A strip of this week's matchups just under the top bar, above the lineup alerts. It runs through the regular season and playoffs.
+A strip of this week's matchups just under the top bar, above the lineup alerts. It runs through the regular season and playoffs. (Sleeper marks the league "post_season" during the playoffs; the ticker and lineup alerts run for both.)
 - **Upcoming:** every game shows 0.0–0.0 until the week's first NFL game kicks off, and the header shows the day of that first game (e.g. "Week 15 · First game Thu"). Sleeper gives dates, not kickoff times.
 - **Columns:** each card has Score (white header, leader in green), then a divider, then Left (starters still to play) and Proj (projected final), both in grey. Before kickoff, Left is dropped (everyone's still to play) and only Proj shows. Once both sides are done the card shows the score only; the Score header stays so every card is the same height.
 - **Projected final:** matches the Sleeper app. It's Sleeper's own player projections (`api.sleeper.com/projections`) scored with the league's scoring settings: actual points for players whose game is over, the higher of actual and projection while their game is on, and the projection before kickoff.
@@ -50,6 +50,7 @@ Once Sleeper records the championship result, a gold banner appears under the te
 Once the toilet-bowl final is played, a smaller brown 💩 banner sits under it: "{season} Toilet Bowl · Last place", the last-place manager's name (no team name), who beat them and the score, and their regular-season record. Last place is worked out from the scores (the lower score in the week-17 game between the two week-16 losers), so it doesn't rely on how Sleeper labels winners in the losers bracket.
 
 ### Playoffs
+- **Live games:** this week's bracket cards show the same live info as the ticker (LIVE tag, score with the leader in green, starters left, projected final) until Sleeper finalises the week; then just the final score.
 Appears automatically from the first playoff week (week 16), between the lineup alerts and the standings, and stays up after the final. Add `?playoffs` to the address to preview it early.
 - **Bracket:** the 4-team winners bracket from Sleeper, with the semifinals in week 16 and the Championship 🏆 plus the 3rd-place game in week 17. During a week the matchups show without scores; each final score appears once that week is over. Live scoring stays in Sleeper.
 - **Show toilet bowl / consolation:** a checkbox reveals Sleeper's losers bracket (seeds 7–10). It's hidden by default; the checkbox shows it. With `toiletBowl: true` in `config.js` (this league), it's labelled as a toilet bowl: week 16 "Toilet bowl 1/2", then week 17 "7th place" (the week-16 winners) and "Last place 💩" (the week-16 losers). Which week-17 game is which, and who won each game, is worked out from the scores, since Sleeper's losers-bracket "w" can mean "advances". Set `toiletBowl: false` for a regular consolation bracket.
