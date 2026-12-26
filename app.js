@@ -517,22 +517,20 @@
   }
 
   function playoffsView(p, tk) {
-    // This week's games show the same live info as the ticker (score, starters left, projected final)
-    // until Sleeper finalises the week; then the final score shows on its own.
+    // This week's games show the live score (leader in green); players left and projections stay in the ticker.
+    // Once Sleeper finalises the week, the final score shows instead.
     const live = {};
     if (tk && tk.mode !== "upcoming") for (const [a, b] of tk.games) { live[a.rid] = { ...a, lead: a.score > b.score, done: !a.left && !b.left }; live[b.rid] = { ...b, lead: b.score > a.score, done: !a.left && !b.left }; }
     const liveFor = (g) => (tk && g.week === tk.week && g.a.rid && g.b.rid && g.a.score == null && live[g.a.rid] && live[g.b.rid] ? [live[g.a.rid], live[g.b.rid]] : null);
-    const liveSide = (x, L, done) => `<div class="pm-team pm-live"><span class="pm-seed">${x.seed || ""}</span><span class="pm-name${L.lead ? " pm-lead" : ""}">${esc(x.name)}</span><span class="pm-score${L.lead ? " pm-lead" : ""}">${L.score.toFixed(1)}</span>${done ? "" : `<span class="pm-x pm-sep">${L.left}</span><span class="pm-x">${L.proj != null ? L.proj.toFixed(1) : ""}</span>`}</div>`;
+    const liveSide = (x, L) => `<div class="pm-team"><span class="pm-seed">${x.seed || ""}</span><span class="pm-name${L.lead ? " pm-lead" : ""}">${esc(x.name)}</span><span class="pm-score${L.lead ? " pm-lead" : ""}">${L.score.toFixed(1)}</span></div>`;
     const side = (x, g) => x.rid
       ? `<div class="pm-team${g.w && x.won ? " pm-win" : ""}${g.w && !x.won ? " pm-out" : ""}"><span class="pm-seed">${x.seed || ""}</span><span class="pm-name">${esc(x.name)}${g.p === 1 && x.won ? " 🏆" : ""}</span><span class="pm-score">${x.score != null ? x.score.toFixed(1) : ""}</span></div>`
       : `<div class="pm-team pm-tbd"><span class="pm-seed"></span><span class="pm-name">${esc(x.label)}</span></div>`;
     const bracketGrid = (r1, r2, t1, t2) => `<div class="pm-bracket"><div class="pm-col">${r1.map((g) => card(g, t1(g))).join("")}</div><div class="pm-arrow" aria-hidden="true">›</div><div class="pm-col">${r2.map((g) => card(g, t2(g))).join("")}</div></div>`;
     const card = (g, title) => {
       const L = liveFor(g);
-      const done = L && L[0].done;
-      const head = L ? `<div class="pm-team pm-live pm-hd"><span class="pm-seed"></span><span class="pm-name">${done ? "" : '<span class="tk-live">LIVE</span>'}</span><span class="pm-score">Score</span>${done ? "" : '<span class="pm-x pm-sep">Left</span><span class="pm-x">Proj</span>'}</div>` : "";
-      const rows = L ? liveSide(g.a, L[0], done) + liveSide(g.b, L[1], done) : side(g.a, g) + side(g.b, g);
-      return `<div><p class="pm-label">${title} · Week ${g.week}</p><div class="pm${g.p === 1 && !g.cons ? " pm-final" : ""}">${head}${rows}</div></div>`;
+      const rows = L ? liveSide(g.a, L[0]) + liveSide(g.b, L[1]) : side(g.a, g) + side(g.b, g);
+      return `<div><p class="pm-label">${title} · Week ${g.week}</p><div class="pm${g.p === 1 && !g.cons ? " pm-final" : ""}">${rows}</div></div>`;
     };
     const r1 = p.games.filter((g) => g.r === 1).sort((a, b) => a.m - b.m);
     const r2 = p.games.filter((g) => g.r === 2).sort((a, b) => (a.p || 9) - (b.p || 9));
