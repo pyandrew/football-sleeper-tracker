@@ -455,14 +455,12 @@
         const byRound = {};
         for (const c of cands) (byRound[c.cost] = byRound[c.cost] || []).push(c);
         for (const [rd, cs] of Object.entries(byRound)) {
-          const mine = Object.entries(cells).filter(([k, v]) => +k.split(",")[0] === +rd && v.owner === t.id).sort((a, b) => +a[0].split(",")[1] - +b[0].split(",")[1]).map((e) => e[1]);
-          if (!mine.length) {
-            // No pick in that round (traded away): still show them, in red, in the team's own slot for that round.
-            (unplaced[t.id] = unplaced[t.id] || []).push(...cs);
-            const own = cells[`${rd},${slotOf[t.id]}`]; (own.lost = own.lost || []).push(...cs);
-            continue;
-          }
-          cs.forEach((c, i) => { const cell = mine[Math.min(i, mine.length - 1)]; (cell.keepers = cell.keepers || []).push(c); });
+          // Every option goes in the team's own column (its original slot for that round). If the team owns no pick
+          // at all in that round they show in red; a traded slot just carries "→ new owner" at the top.
+          const hasPick = Object.entries(cells).some(([k, v]) => +k.split(",")[0] === +rd && v.owner === t.id);
+          const own = cells[`${rd},${slotOf[t.id]}`];
+          if (!hasPick) { (unplaced[t.id] = unplaced[t.id] || []).push(...cs); (own.lost = own.lost || []).push(...cs); }
+          else (own.keepers = own.keepers || []).push(...cs);
         }
       }
       draftBoard = { season, order: order.map((t, i) => ({ id: t.id, name: t.person, lottery: i < order.length - playoffTeams })), cells, unplaced, names: rid2person };
@@ -755,7 +753,7 @@
         // anything in it below that line belongs to the new owner.
         const via = c.owner !== c.orig ? `<span class="db-out">→ ${esc(b.names[c.owner])}</span>` : "";
         const lostCards = (c.lost || []).map((k) => `<span class="db-k db-lost" title="No ${rd === 1 ? "1st" : "R" + rd} pick left to keep him with"><span class="db-o">${esc(k.name)}</span><span class="pos pos-${esc(k.pos)} db-kpos">${esc(k.pos)}</span></span>`).join("");
-        if (c.keepers) rows += `<td data-o="${c.owner}" data-s="${s}" data-r="${rd}" class="db-c db-kp${c.owner !== c.orig ? " db-tr" : ""}${c.keepers.length > 1 ? " db-clash" : ""}">${via ? `<span class="db-v">${via}</span>` : ""}${(() => { const kc = (k) => `<span class="db-k${c.owner !== c.orig ? " db-extra" : ""}"><span class="db-o">${esc(k.name)}</span><span class="pos pos-${esc(k.pos)} db-kpos">${esc(k.pos)}</span></span>`; const ks = c.keepers; return ks.map(kc).join(""); })()}${lostCards}</td>`;
+        if (c.keepers) rows += `<td data-o="${c.owner}" data-s="${s}" data-r="${rd}" class="db-c db-kp${c.owner !== c.orig ? " db-tr" : ""}${c.keepers.length > 1 ? " db-clash" : ""}">${via ? `<span class="db-v">${via}</span>` : ""}${(() => { const kc = (k) => `<span class="db-k"><span class="db-o">${esc(k.name)}</span><span class="pos pos-${esc(k.pos)} db-kpos">${esc(k.pos)}</span></span>`; const ks = c.keepers; return ks.map(kc).join(""); })()}${lostCards}</td>`;
         else rows += `<td data-o="${c.owner}" data-s="${s}" data-r="${rd}" class="db-c${c.owner !== c.orig ? " db-tr" : ""}"><span class="db-o db-pos">${pos}</span>${via ? `<span class="db-v">${via}</span>` : ""}${lostCards}</td>`;
       }
       rows += "</tr>";
@@ -773,9 +771,11 @@
         }
         const noPick = (b.unplaced[o.id] || []).filter((k) => k.cost === rd);
         const pl = (k) => `<div class="dt-pl"><span class="pos pos-${esc(k.pos)}">${esc(k.pos)}</span><span class="dt-nm">${esc(k.name)}</span>${k.nfl && k.pos !== "DEF" ? `<span class="nfl">${esc(k.nfl)}</span>` : ""}<span class="dt-why">${k.rd === "FA" ? "undrafted pickup" : `drafted ${ordinal(k.rd)}`}${k.how === "Trade" ? " · via trade" : ""}</span></div>`;
-        for (const { c, pos } of mine) {
+        // This team's options for the round live in its own column's cell; show them on its first pick of the round.
+        const roundKs = b.cells[`${rd},${b.order.findIndex((q) => q.id === o.id) + 1}`].keepers || [];
+        mine.forEach((m, i) => { m.ks = i === 0 ? roundKs : []; });
+        for (const { c, pos, ks } of mine) {
           nPicks++;
-          const ks = c.keepers || [];
           if (ks.length) nKeep++; else nOpen++;
           if (ks.length > 1) nClash++;
           const from = c.orig !== o.id ? `<span class="dt-tag dt-in">from ${esc(b.names[c.orig])}</span>` : "";
@@ -798,7 +798,7 @@
       <p class="db-warn">Projected. Order is the reverse of the final standings for now: the lottery sets picks 1–6 and the playoffs set 7–10. Every keeper option is shown on the pick it would use. Slots with more than one option (orange border) are a clash: only one can be kept there, and the other would need an earlier pick.</p>
       ${teamViews}
       <div class="db-board"><div class="scroll db-wrap"><table class="db"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
-      <div class="db-legend"><span><i class="db-sw db-sw-k"></i>Keeper option</span><span><i class="db-sw db-sw-t"></i>Pick traded away (→ who has it now)</span><span><i class="db-sw"></i>Open pick</span><span><i class="db-sw db-sw-e"></i>Keeper option on an extra pick (the → team's)</span><span><i class="db-sw db-sw-x"></i>Keeper option with no pick left in that round (traded away)</span></div>
+      <div class="db-legend"><span><i class="db-sw db-sw-k"></i>Keeper option</span><span><i class="db-sw db-sw-t"></i>Pick traded away (→ who has it now)</span><span><i class="db-sw"></i>Open pick</span><span><i class="db-sw db-sw-x"></i>Keeper option with no pick left in that round (traded away)</span></div>
 </div></section>`;
   }
 
