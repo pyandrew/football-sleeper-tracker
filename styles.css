@@ -152,7 +152,7 @@
   .db-k.db-lost .db-o { color:#f87171; text-decoration:none; }
   td.db-c.db-tr { border:1px dashed #6b3a3a; background:repeating-linear-gradient(135deg,#1a1416 0 6px,#201719 6px 12px); }
   td.db-tr .db-pos { color:#6f6f76; text-decoration:line-through; }
-  .db-out { color:#f0a0a0; font-weight:600; font-size:10.5px; }
+  .db-out { display:block; color:#f0a0a0; font-weight:600; font-size:10.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   td.db-open .db-out, td.db-kp:not(.db-tr) .db-out { color:var(--muted); font-weight:500; }
   td.db-kp { border-color:#6b5520; background:#241f12; }
   td.db-kp .db-o { color:#f5c451; font-weight:600; }
@@ -178,7 +178,8 @@
   /* Sticky header: the shadow fills the 4px gaps between header cells (and just below them) so picks scrolling
      underneath don't show through, and the band highlight sits behind it. */
   table.db thead th { position:sticky; top:0; z-index:3; background:var(--card); box-shadow:0 0 0 4px var(--card), 0 6px 0 var(--card); }
-  table.db td.db-rd { position:sticky; left:0; z-index:1; background:var(--card); }
+  /* Round labels stay put when the board scrolls sideways; the solid edge keeps picks sliding under them tidy. */
+  table.db td.db-rd { position:sticky; left:0; z-index:2; background:var(--card); box-shadow:4px 0 0 var(--card), 5px 0 0 var(--line); }
   table.db thead th:first-child { left:0; z-index:4; }
   .db-pos { color:var(--muted); font-size:11px; }
   table.db th.db-hl { color:var(--ink); }
@@ -191,6 +192,8 @@
   /* The page's sticky top bar would sit on top of the board's sticky header, so on the draft page it scrolls away. */
   body.draft-page nav.teams { position:static; }
   body.draft-page table.db { table-layout:fixed; min-width:1000px; }
+  /* Phones: wider columns so names are readable; the board scrolls sideways. */
+  @media (max-width: 700px) { body.draft-page table.db { min-width:1500px; } }
   body.draft-page table.db col.db-rdcol, body.draft-page table.db th:first-child { width:34px; }
   table.db .db-k { min-width:0; }
   table.db .db-k .db-o { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
