@@ -757,8 +757,11 @@
         const extraCards = b.order.map((q, qi) => ({ cell: b.cells[`${rd},${qi + 1}`], slot: qi + 1 })).filter((x) => x.cell.owner === colTeam && x.cell.orig !== colTeam)
           .map((x) => `<span class="db-xp">Draft pick<span>from ${esc(b.names[x.cell.orig])}</span></span>`).join("");
         const lostCards = (c.lost || []).map((k) => `<span class="db-k db-lost" title="No ${rd === 1 ? "1st" : "R" + rd} pick left to keep him with"><span class="db-o">${esc(k.name)}</span><span class="pos pos-${esc(k.pos)} db-kpos">${esc(k.pos)}</span></span>`).join("");
-        if (c.keepers) rows += `<td data-o="${c.owner}" data-s="${s}" data-r="${rd}" class="db-c db-kp${c.owner !== c.orig ? " db-tr" : ""}${c.keepers.length > 1 ? " db-clash" : ""}">${via ? `<span class="db-v">${via}</span>` : ""}${(() => { const kc = (k) => `<span class="db-k"><span class="db-o">${esc(k.name)}</span><span class="pos pos-${esc(k.pos)} db-kpos">${esc(k.pos)}</span></span>`; const ks = c.keepers; return ks.map(kc).join(""); })()}${extraCards}${lostCards}</td>`;
-        else rows += `<td data-o="${c.owner}" data-s="${s}" data-r="${rd}" class="db-c${c.owner !== c.orig ? " db-tr" : c.lost ? "" : " db-open"}">${c.owner !== c.orig || c.lost ? "" : '<span class="db-xp db-xp1">Draft pick</span>'}${via ? `<span class="db-v">${via}</span>` : ""}${extraCards}${lostCards}</td>`;
+        // The box colour is the team's net position for the round: gold with keeper options, green when it still
+        // has a pick to use (its own or one it got back), striped only when it has no pick at all that round.
+        const hasPickRd = c.owner === colTeam || extraCards !== "";
+        if (c.keepers) rows += `<td data-o="${c.owner}" data-s="${s}" data-r="${rd}" class="db-c db-kp${!hasPickRd ? " db-tr" : ""}${c.keepers.length > 1 ? " db-clash" : ""}">${via ? `<span class="db-v">${via}</span>` : ""}${(() => { const kc = (k) => `<span class="db-k"><span class="db-o">${esc(k.name)}</span><span class="pos pos-${esc(k.pos)} db-kpos">${esc(k.pos)}</span></span>`; const ks = c.keepers; return ks.map(kc).join(""); })()}${extraCards}${lostCards}</td>`;
+        else rows += `<td data-o="${c.owner}" data-s="${s}" data-r="${rd}" class="db-c${!hasPickRd ? " db-tr" : c.lost ? "" : " db-open"}">${c.owner !== c.orig || c.lost ? "" : '<span class="db-xp db-xp1">Draft pick</span>'}${via ? `<span class="db-v">${via}</span>` : ""}${extraCards}${lostCards}</td>`;
       }
       rows += "</tr>";
     }
