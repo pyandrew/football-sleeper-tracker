@@ -782,6 +782,7 @@
         const pl = (k) => `<div class="dt-pl"><span class="pos pos-${esc(k.pos)}">${esc(k.pos)}</span><span class="dt-nm">${esc(k.name)}</span>${k.nfl && k.pos !== "DEF" ? `<span class="nfl">${esc(k.nfl)}</span>` : ""}<span class="dt-why">${k.rd === "FA" ? "undrafted pickup" : `drafted ${ordinal(k.rd)}`}${k.how === "Trade" ? " · via trade" : ""}</span></div>`;
         // This team's options for the round live in its own column's cell; show them on its first pick of the round.
         const roundKs = b.cells[`${rd},${b.order.findIndex((q) => q.id === o.id) + 1}`].keepers || [];
+        mine.sort((a, b2) => (a.c.orig === o.id ? 0 : 1) - (b2.c.orig === o.id ? 0 : 1));   // own pick first
         mine.forEach((m, i) => { m.ks = i === 0 ? roundKs : []; });
         for (const { c, pos, ks } of mine) {
           nPicks++;
@@ -800,7 +801,7 @@
     };
     const teamViews = b.order.map(teamView).join("");
     // "My draft" picker: highlights one team's picks and keeper options and sums them up.
-    const opts = b.order.map((o) => `<option value="${o.id}">${esc(o.name)}</option>`).join("");
+    const opts = b.order.slice().sort((x, y) => x.name.localeCompare(y.name)).map((o) => `<option value="${o.id}">${esc(o.name)}</option>`).join("");
     return `<section id="draft"><div class="sec-head"><h2>${esc(b.season)} draft board</h2><label class="db-pick">Team <select id="db-team"><option value="">All teams</option>${opts}</select></label></div>
       <p class="db-mobile">For the best viewing experience, use a desktop browser.</p>
 
