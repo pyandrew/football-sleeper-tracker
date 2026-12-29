@@ -754,7 +754,7 @@
         const via = c.owner !== c.orig ? `<span class="db-out">→ ${esc(b.names[c.owner])}</span>` : "";
         const lostCards = (c.lost || []).map((k) => `<span class="db-k db-lost" title="No ${rd === 1 ? "1st" : "R" + rd} pick left to keep him with"><span class="db-o">${esc(k.name)}</span><span class="pos pos-${esc(k.pos)} db-kpos">${esc(k.pos)}</span></span>`).join("");
         if (c.keepers) rows += `<td data-o="${c.owner}" data-s="${s}" data-r="${rd}" class="db-c db-kp${c.owner !== c.orig ? " db-tr" : ""}${c.keepers.length > 1 ? " db-clash" : ""}">${via ? `<span class="db-v">${via}</span>` : ""}${(() => { const kc = (k) => `<span class="db-k"><span class="db-o">${esc(k.name)}</span><span class="pos pos-${esc(k.pos)} db-kpos">${esc(k.pos)}</span></span>`; const ks = c.keepers; return ks.map(kc).join(""); })()}${lostCards}</td>`;
-        else rows += `<td data-o="${c.owner}" data-s="${s}" data-r="${rd}" class="db-c${c.owner !== c.orig ? " db-tr" : ""}"><span class="db-o db-pos">${pos}</span>${via ? `<span class="db-v">${via}</span>` : ""}${lostCards}</td>`;
+        else rows += `<td data-o="${c.owner}" data-s="${s}" data-r="${rd}" class="db-c${c.owner !== c.orig ? " db-tr" : c.lost ? "" : " db-open"}"><span class="db-o db-pos">${pos}</span>${via ? `<span class="db-v">${via}</span>` : c.lost ? "" : '<span class="db-new">Draft pick</span>'}${lostCards}</td>`;
       }
       rows += "</tr>";
     }
@@ -779,7 +779,7 @@
           if (ks.length) nKeep++; else nOpen++;
           if (ks.length > 1) nClash++;
           const from = c.orig !== o.id ? `<span class="dt-tag dt-in">from ${esc(b.names[c.orig])}</span>` : "";
-          lines.push(`<div class="dt-row${ks.length > 1 ? " dt-clash" : ks.length ? " dt-keep" : ""}"><div class="dt-rd"><b>R${rd}</b><span>${pos}</span></div><div class="dt-body">${from}${ks.length ? ks.map(pl).join("") : '<span class="muted">Open pick</span>'}${ks.length > 1 ? `<div class="dt-note">Clash: ${ks.length} options cost this pick. Only one can be kept here; the others need an earlier pick.</div>` : ""}</div></div>`);
+          lines.push(`<div class="dt-row${ks.length > 1 ? " dt-clash" : ks.length ? " dt-keep" : " dt-open"}"><div class="dt-rd"><b>R${rd}</b><span>${pos}</span></div><div class="dt-body">${from}${ks.length ? ks.map(pl).join("") : '<span class="dt-new">Draft pick: no keeper option, so this pick is used in the draft</span>'}${ks.length > 1 ? `<div class="dt-note">Clash: ${ks.length} options cost this pick. Only one can be kept here; the others need an earlier pick.</div>` : ""}</div></div>`);
         }
         // A traded-away pick and any keeper options that needed it share one row.
         const outTags = gone.map((c) => `<span class="dt-tag dt-out">own pick traded to ${esc(b.names[c.owner])}</span>`).join(" ");
@@ -787,7 +787,7 @@
         else if (gone.length && !mine.length) lines.push(`<div class="dt-row dt-gone"><div class="dt-rd"><b>R${rd}</b></div><div class="dt-body">${outTags}</div></div>`);
         else if (gone.length) lines[lines.length - 1] = lines[lines.length - 1].replace('<div class="dt-body">', `<div class="dt-body">${outTags} `);
       }
-      return `<div class="dt" data-team="${o.id}" hidden><div class="dt-stats"><span><b>${nPicks}</b> picks</span><span><b>${nKeep}</b> with keeper options</span><span><b>${nOpen}</b> open</span>${nClash ? `<span class="dt-warn"><b>${nClash}</b> clash${nClash > 1 ? "es" : ""}</span>` : ""}</div>${lines.join("")}</div>`;
+      return `<div class="dt" data-team="${o.id}" hidden><div class="dt-stats"><span><b>${nPicks}</b> picks</span><span><b>${nKeep}</b> with keeper options</span><span class="dt-ok"><b>${nOpen}</b> draft picks</span>${nClash ? `<span class="dt-warn"><b>${nClash}</b> clash${nClash > 1 ? "es" : ""}</span>` : ""}</div>${lines.join("")}</div>`;
     };
     const teamViews = b.order.map(teamView).join("");
     // "My draft" picker: highlights one team's picks and keeper options and sums them up.
@@ -798,7 +798,7 @@
       <p class="db-warn">Projected. Order is the reverse of the final standings for now: the lottery sets picks 1–6 and the playoffs set 7–10. Every keeper option is shown on the pick it would use. Slots with more than one option (orange border) are a clash: only one can be kept there, and the other would need an earlier pick.</p>
       ${teamViews}
       <div class="db-board"><div class="scroll db-wrap"><table class="db"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
-      <div class="db-legend"><span><i class="db-sw db-sw-k"></i>Keeper option</span><span><i class="db-sw db-sw-t"></i>Pick traded away (→ who has it now)</span><span><i class="db-sw"></i>Open pick</span><span><i class="db-sw db-sw-x"></i>Keeper option with no pick left in that round (traded away)</span></div>
+      <div class="db-legend"><span><i class="db-sw db-sw-k"></i>Keeper option</span><span><i class="db-sw db-sw-t"></i>Pick traded away (→ who has it now)</span><span><i class="db-sw db-sw-o"></i>Draft pick (no keeper option)</span><span><i class="db-sw db-sw-x"></i>Keeper option with no pick left in that round (traded away)</span></div>
 </div></section>`;
   }
 
