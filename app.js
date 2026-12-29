@@ -444,18 +444,18 @@
       const ownerOf = (rd, rid) => { const x = tp.find((p) => p.round === rd && p.roster_id === rid); return x ? x.owner_id : rid; };
       const cells = {};                                          // "rd,slot" -> { owner, orig, keeper, from }
       for (let rd = 1; rd <= C.rounds; rd++) for (const t of order) cells[`${rd},${slotOf[t.id]}`] = { owner: ownerOf(rd, t.id), orig: t.id };
+      // Every keeper option sits on its team's pick in the round it costs. No bumping: if several options cost the
+      // same round they all show in that slot (spread over the team's picks if it has more than one in that round).
       const unplaced = {};
       for (const t of teams) {
-        // Cheapest (earliest) costs first; a clash moves the later player up a round until a free pick of theirs is found.
         const cands = t.rows.filter((r) => r.costs[0] != null).map((r) => ({ name: r.name, pos: r.pos, cost: r.costs[0] }))
           .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name));
-        for (const c of cands) {
-          let placed = false;
-          for (let rd = c.cost; rd >= 1 && !placed; rd--) {
-            const free = Object.entries(cells).filter(([k, v]) => +k.split(",")[0] === rd && v.owner === t.id && !v.keeper).sort((a, b) => +a[0].split(",")[1] - +b[0].split(",")[1]);
-            if (free.length) { free[0][1].keeper = c; free[0][1].from = rd !== c.cost ? c.cost : null; placed = true; }
-          }
-          if (!placed) (unplaced[t.id] = unplaced[t.id] || []).push(c);
+        const byRound = {};
+        for (const c of cands) (byRound[c.cost] = byRound[c.cost] || []).push(c);
+        for (const [rd, cs] of Object.entries(byRound)) {
+          const mine = Object.entries(cells).filter(([k, v]) => +k.split(",")[0] === +rd && v.owner === t.id).sort((a, b) => +a[0].split(",")[1] - +b[0].split(",")[1]).map((e) => e[1]);
+          if (!mine.length) { (unplaced[t.id] = unplaced[t.id] || []).push(...cs); continue; }
+          cs.forEach((c, i) => { const cell = mine[Math.min(i, mine.length - 1)]; (cell.keepers = cell.keepers || []).push(c); });
         }
       }
       draftBoard = { season, order: order.map((t, i) => ({ id: t.id, name: t.person, lottery: i < order.length - playoffTeams })), cells, unplaced, names: rid2person };
@@ -663,10 +663,10 @@
       tbl.querySelectorAll("td.db-c").forEach((td) => td.classList.toggle("db-me", td.dataset.o === v));
       if (!v) { sum.hidden = true; return; }
       const mine = [...tbl.querySelectorAll(`td.db-c[data-o="${v}"]`)];
-      const kp = mine.filter((td) => td.classList.contains("db-kp")).length;
+      const kp = mine.filter((td) => td.classList.contains("db-kp")).length, clash = mine.filter((td) => td.classList.contains("db-clash")).length;
       const first = mine.find((td) => !td.classList.contains("db-kp"));
       sum.hidden = false;
-      sum.textContent = `${dbSel.selectedOptions[0].text}: ${mine.length} picks, ${kp} filled by keeper options, ${mine.length - kp} open${first ? ` (first open pick ${first.querySelector(".db-v").textContent.split(" ")[0]})` : ""}.`;
+      sum.textContent = `${dbSel.selectedOptions[0].text}: ${mine.length} picks, ${kp} filled by keeper options, ${mine.length - kp} open${first ? ` (first open pick ${first.querySelector(".db-v").textContent.split(" ")[0]})` : ""}${clash ? `, ${clash} clash${clash > 1 ? "es" : ""}` : ""}.`;
     });
     // Records at each dot appear only while that team's line is hovered; they don't exist otherwise.
     const svg = sec.querySelector("svg.bump");
@@ -730,7 +730,7 @@
         const c = b.cells[`${rd},${s}`];
         const pos = `${rd}.${String(s).padStart(2, "0")}`;
         const via = c.owner !== c.orig ? ` · via ${esc(b.names[c.orig])}` : "";
-        if (c.keeper) rows += `<td data-o="${c.owner}" class="db-c db-kp${c.owner !== c.orig ? " db-tr" : ""}"><span class="db-o">${esc(c.keeper.name)}</span><span class="db-v">${esc(b.names[c.owner])}${via}${c.from ? ` · <b>↑ from R${c.from}</b>` : ""}</span></td>`;
+        if (c.keepers) rows += `<td data-o="${c.owner}" class="db-c db-kp${c.owner !== c.orig ? " db-tr" : ""}${c.keepers.length > 1 ? " db-clash" : ""}"><span class="db-v">${esc(b.names[c.owner])}${via}</span>${c.keepers.map((k) => `<span class="db-k"><span class="db-o">${esc(k.name)}</span><span class="db-kr">R${k.cost}</span></span>`).join("")}</td>`;
         else rows += `<td data-o="${c.owner}" class="db-c${c.owner !== c.orig ? " db-tr" : ""}"><span class="db-o">${esc(b.names[c.owner])}</span><span class="db-v">${pos}${via}</span></td>`;
       }
       rows += "</tr>";
@@ -740,10 +740,10 @@
     const opts = b.order.map((o) => `<option value="${o.id}">${esc(o.name)}</option>`).join("");
     return `<section id="draft"><div class="sec-head"><h2>${esc(b.season)} draft board</h2><label class="db-pick">Team <select id="db-team"><option value="">All teams</option>${opts}</select></label></div>
       <p class="db-sum" id="db-sum" hidden></p>
-      <p class="db-warn">Projected. Order is the reverse of the final standings for now: the lottery sets picks 1–6 and the playoffs set 7–10. Every keeper option is shown on the pick it would use; when two land in the same round, one moves up a round (↑).</p>
+      <p class="db-warn">Projected. Order is the reverse of the final standings for now: the lottery sets picks 1–6 and the playoffs set 7–10. Every keeper option is shown on the pick it would use. Slots with more than one option (orange border) are a clash: only one can be kept there, and the other would need an earlier pick.</p>
       <div class="scroll"><table class="db"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
       <div class="db-legend"><span><i class="db-sw db-sw-k"></i>Keeper option</span><span><i class="db-sw db-sw-t"></i>Traded pick (new owner, via original team)</span><span><i class="db-sw"></i>Open pick</span></div>
-      ${un ? `<p class="db-warn">No pick left for these keeper options:</p><ul class="db-un">${un}</ul>` : ""}</section>`;
+      ${un ? `<p class="db-warn">No pick in their round (traded away) for these keeper options:</p><ul class="db-un">${un}</ul>` : ""}</section>`;
   }
 
   function render(m) {
