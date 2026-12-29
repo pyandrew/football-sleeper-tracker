@@ -432,7 +432,35 @@
       const firstDay = firstDate ? new Date(firstDate + "T12:00:00").toLocaleDateString(undefined, { weekday: "short" }) : "";
       if (games.length) ticker = { week: d.tickerWeek, mode, games, firstDay };
     }
-    return { teams, recent, weekSummary, alerts, curWeek, playoffs, ticker, season: d.league.season, leagueName: d.league.name, draftYear: d.draftYear, weeks: d.matchups.length, playoffTeams, showME };
+    // Next season's draft board: linear order (reverse of the final standings for now; the lottery sets 1-6 and the
+    // playoffs set 7-10 later), traded picks, and every keeper option placed on the pick it would use.
+    let draftBoard = null;
+    const showDraft = /[?&]draft\b/.test(location.search) || C.showDraftBoard;
+    if (showDraft && C.pickSeasons.length) {
+      const season = C.pickSeasons[0];
+      const order = teams.slice().reverse();                      // slot 1 = worst record
+      const slotOf = Object.fromEntries(order.map((t, i) => [t.id, i + 1]));
+      const tp = d.traded.filter((p) => p.season === season);
+      const ownerOf = (rd, rid) => { const x = tp.find((p) => p.round === rd && p.roster_id === rid); return x ? x.owner_id : rid; };
+      const cells = {};                                          // "rd,slot" -> { owner, orig, keeper, from }
+      for (let rd = 1; rd <= C.rounds; rd++) for (const t of order) cells[`${rd},${slotOf[t.id]}`] = { owner: ownerOf(rd, t.id), orig: t.id };
+      const unplaced = {};
+      for (const t of teams) {
+        // Cheapest (earliest) costs first; a clash moves the later player up a round until a free pick of theirs is found.
+        const cands = t.rows.filter((r) => r.costs[0] != null).map((r) => ({ name: r.name, pos: r.pos, cost: r.costs[0] }))
+          .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name));
+        for (const c of cands) {
+          let placed = false;
+          for (let rd = c.cost; rd >= 1 && !placed; rd--) {
+            const free = Object.entries(cells).filter(([k, v]) => +k.split(",")[0] === rd && v.owner === t.id && !v.keeper).sort((a, b) => +a[0].split(",")[1] - +b[0].split(",")[1]);
+            if (free.length) { free[0][1].keeper = c; free[0][1].from = rd !== c.cost ? c.cost : null; placed = true; }
+          }
+          if (!placed) (unplaced[t.id] = unplaced[t.id] || []).push(c);
+        }
+      }
+      draftBoard = { season, order: order.map((t, i) => ({ id: t.id, name: t.person, lottery: i < order.length - playoffTeams })), cells, unplaced, names: rid2person };
+    }
+    return { teams, recent, weekSummary, alerts, curWeek, playoffs, ticker, draftBoard, season: d.league.season, leagueName: d.league.name, draftYear: d.draftYear, weeks: d.matchups.length, playoffTeams, showME };
   }
 
   const LINE_COLOURS = ["#59a7ff", "#20ceb8", "#feae58", "#c96cff", "#fc2b6d", "#8bd450", "#f5d547", "#ff8a5b", "#7aa2c9", "#e58bd3", "#b0b0b8", "#5fd0e8"];
@@ -627,6 +655,19 @@
         head.innerHTML = sel ? `vs ${sel.dataset.name}` : headDef;
       }));
     }
+    // Draft board team picker
+    const dbSel = document.getElementById("db-team");
+    if (dbSel) dbSel.addEventListener("change", () => {
+      const v = dbSel.value, tbl = document.querySelector("table.db"), sum = document.getElementById("db-sum");
+      tbl.classList.toggle("db-focus", !!v);
+      tbl.querySelectorAll("td.db-c").forEach((td) => td.classList.toggle("db-me", td.dataset.o === v));
+      if (!v) { sum.hidden = true; return; }
+      const mine = [...tbl.querySelectorAll(`td.db-c[data-o="${v}"]`)];
+      const kp = mine.filter((td) => td.classList.contains("db-kp")).length;
+      const first = mine.find((td) => !td.classList.contains("db-kp"));
+      sum.hidden = false;
+      sum.textContent = `${dbSel.selectedOptions[0].text}: ${mine.length} picks, ${kp} filled by keeper options, ${mine.length - kp} open${first ? ` (first open pick ${first.querySelector(".db-v").textContent.split(" ")[0]})` : ""}.`;
+    });
     // Records at each dot appear only while that team's line is hovered; they don't exist otherwise.
     const svg = sec.querySelector("svg.bump");
     const touch = window.matchMedia("(hover: none)").matches;
@@ -677,6 +718,32 @@
       c.addEventListener("mouseleave", () => { tip.textContent = def; });
       if (touch) c.addEventListener("click", () => { tip.textContent = c.dataset.tip; });
     });
+  }
+
+  function draftView(b) {
+    const n = b.order.length;
+    const head = b.order.map((o, i) => `<th><span class="db-pk">${i + 1}</span>${esc(o.name)}${o.lottery ? '<span class="db-lot">lottery</span>' : '<span class="db-po">playoffs</span>'}</th>`).join("");
+    let rows = "";
+    for (let rd = 1; rd <= C.rounds; rd++) {
+      rows += `<tr><td class="db-rd">R${rd}</td>`;
+      for (let s = 1; s <= n; s++) {
+        const c = b.cells[`${rd},${s}`];
+        const pos = `${rd}.${String(s).padStart(2, "0")}`;
+        const via = c.owner !== c.orig ? ` · via ${esc(b.names[c.orig])}` : "";
+        if (c.keeper) rows += `<td data-o="${c.owner}" class="db-c db-kp${c.owner !== c.orig ? " db-tr" : ""}"><span class="db-o">${esc(c.keeper.name)}</span><span class="db-v">${esc(b.names[c.owner])}${via}${c.from ? ` · <b>↑ from R${c.from}</b>` : ""}</span></td>`;
+        else rows += `<td data-o="${c.owner}" class="db-c${c.owner !== c.orig ? " db-tr" : ""}"><span class="db-o">${esc(b.names[c.owner])}</span><span class="db-v">${pos}${via}</span></td>`;
+      }
+      rows += "</tr>";
+    }
+    const un = Object.entries(b.unplaced).map(([rid, cs]) => `<li><b>${esc(b.names[rid])}:</b> ${cs.map((c) => `${esc(c.name)} (R${c.cost})`).join(", ")}</li>`).join("");
+    // "My draft" picker: highlights one team's picks and keeper options and sums them up.
+    const opts = b.order.map((o) => `<option value="${o.id}">${esc(o.name)}</option>`).join("");
+    return `<section id="draft"><div class="sec-head"><h2>${esc(b.season)} draft board</h2><label class="db-pick">Team <select id="db-team"><option value="">All teams</option>${opts}</select></label></div>
+      <p class="db-sum" id="db-sum" hidden></p>
+      <p class="db-warn">Projected. Order is the reverse of the final standings for now: the lottery sets picks 1–6 and the playoffs set 7–10. Every keeper option is shown on the pick it would use; when two land in the same round, one moves up a round (↑).</p>
+      <div class="scroll"><table class="db"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="db-legend"><span><i class="db-sw db-sw-k"></i>Keeper option</span><span><i class="db-sw db-sw-t"></i>Traded pick (new owner, via original team)</span><span><i class="db-sw"></i>Open pick</span></div>
+      ${un ? `<p class="db-warn">No pick left for these keeper options:</p><ul class="db-un">${un}</ul>` : ""}</section>`;
   }
 
   function render(m) {
@@ -762,6 +829,7 @@
         ${bump ? `<div data-pane="results" hidden>${resultsGrid(m)}</div>` : ""}
         ${bump ? `<div data-pane="schedule" hidden>${scheduleView(m)}</div>` : ""}
       </section>
+      ${m.draftBoard ? draftView(m.draftBoard) : ""}
       <section id="moves"><div class="sec-head"><h2>Recent moves</h2>${hasOld ? '<label class="show-all"><input type="checkbox" id="moves-all"> Show full season</label>' : ""}</div><ul class="moves">${recent || "<li class='muted'>No moves yet.</li>"}</ul></section>
       ${teamSections}
       <section id="rules"><h2>Keeper rules</h2><p><a href="rules.html">Read the full league rules &rarr;</a></p><p class="sub">Keeper costs show the round needed for each consecutive keep. "—" means the player can't be kept that year. Collisions (two keepers in one round) and traded-away picks can push a keeper to an earlier round; this page shows the base cost only.</p><table><tbody>${rules}</tbody></table></section>`;
