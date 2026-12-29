@@ -751,7 +751,9 @@
         const c = b.cells[`${rd},${s}`];
         const pos = `${rd}.${String(s).padStart(2, "0")}`;
         // The team is in the column header, so a cell only names an owner when the pick was traded.
-        const via = c.owner !== c.orig ? `${esc(b.names[c.owner])} · via ${esc(b.names[c.orig])}` : "";
+        // A column is the original team's slot: if that pick was traded, the cell says so (striped, "→ new owner");
+        // anything in it below that line belongs to the new owner.
+        const via = c.owner !== c.orig ? `<span class="db-out">→ ${esc(b.names[c.owner])}</span>` : "";
         const lostCards = (c.lost || []).map((k) => `<span class="db-k db-lost" title="No ${rd === 1 ? "1st" : "R" + rd} pick left to keep him with"><span class="db-o">${esc(k.name)}</span><span class="pos pos-${esc(k.pos)} db-kpos">${esc(k.pos)}</span></span>`).join("");
         if (c.keepers) rows += `<td data-o="${c.owner}" data-s="${s}" data-r="${rd}" class="db-c db-kp${c.owner !== c.orig ? " db-tr" : ""}${c.keepers.length > 1 ? " db-clash" : ""}">${via ? `<span class="db-v">${via}</span>` : ""}${(() => { const kc = (k) => `<span class="db-k"><span class="db-o">${esc(k.name)}</span><span class="pos pos-${esc(k.pos)} db-kpos">${esc(k.pos)}</span></span>`; const ks = c.keepers; return ks.map(kc).join(""); })()}${lostCards}</td>`;
         else rows += `<td data-o="${c.owner}" data-s="${s}" data-r="${rd}" class="db-c${c.owner !== c.orig ? " db-tr" : ""}"><span class="db-o db-pos">${pos}</span>${via ? `<span class="db-v">${via}</span>` : ""}${lostCards}</td>`;
@@ -796,7 +798,7 @@
       <p class="db-warn">Projected. Order is the reverse of the final standings for now: the lottery sets picks 1–6 and the playoffs set 7–10. Every keeper option is shown on the pick it would use. Slots with more than one option (orange border) are a clash: only one can be kept there, and the other would need an earlier pick.</p>
       ${teamViews}
       <div class="db-board"><div class="scroll db-wrap"><table class="db"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
-      <div class="db-legend"><span><i class="db-sw db-sw-k"></i>Keeper option</span><span><i class="db-sw db-sw-t"></i>Traded pick (new owner, via original team)</span><span><i class="db-sw"></i>Open pick</span><span><i class="db-sw db-sw-x"></i>Keeper option with no pick left in that round (traded away)</span></div>
+      <div class="db-legend"><span><i class="db-sw db-sw-k"></i>Keeper option</span><span><i class="db-sw db-sw-t"></i>Pick traded away (→ who has it now)</span><span><i class="db-sw"></i>Open pick</span><span><i class="db-sw db-sw-x"></i>Keeper option with no pick left in that round (traded away)</span></div>
 </div></section>`;
   }
 
