@@ -755,10 +755,10 @@
         // Extra picks this column's team got from other teams in the same round, as their own cards.
         const colTeam = c.orig;
         const extraCards = b.order.map((q, qi) => ({ cell: b.cells[`${rd},${qi + 1}`], slot: qi + 1 })).filter((x) => x.cell.owner === colTeam && x.cell.orig !== colTeam)
-          .map((x) => `<span class="db-xp">Draft pick<span>${rd}.${String(x.slot).padStart(2, "0")} · from ${esc(b.names[x.cell.orig])}</span></span>`).join("");
+          .map((x) => `<span class="db-xp">Draft pick<span>from ${esc(b.names[x.cell.orig])}</span></span>`).join("");
         const lostCards = (c.lost || []).map((k) => `<span class="db-k db-lost" title="No ${rd === 1 ? "1st" : "R" + rd} pick left to keep him with"><span class="db-o">${esc(k.name)}</span><span class="pos pos-${esc(k.pos)} db-kpos">${esc(k.pos)}</span></span>`).join("");
         if (c.keepers) rows += `<td data-o="${c.owner}" data-s="${s}" data-r="${rd}" class="db-c db-kp${c.owner !== c.orig ? " db-tr" : ""}${c.keepers.length > 1 ? " db-clash" : ""}">${via ? `<span class="db-v">${via}</span>` : ""}${(() => { const kc = (k) => `<span class="db-k"><span class="db-o">${esc(k.name)}</span><span class="pos pos-${esc(k.pos)} db-kpos">${esc(k.pos)}</span></span>`; const ks = c.keepers; return ks.map(kc).join(""); })()}${extraCards}${lostCards}</td>`;
-        else rows += `<td data-o="${c.owner}" data-s="${s}" data-r="${rd}" class="db-c${c.owner !== c.orig ? " db-tr" : c.lost ? "" : " db-open"}">${c.owner !== c.orig || c.lost ? `<span class="db-o db-pos">${pos}</span>` : `<span class="db-xp db-xp1">Draft pick<span>${pos}</span></span>`}${via ? `<span class="db-v">${via}</span>` : ""}${extraCards}${lostCards}</td>`;
+        else rows += `<td data-o="${c.owner}" data-s="${s}" data-r="${rd}" class="db-c${c.owner !== c.orig ? " db-tr" : c.lost ? "" : " db-open"}">${c.owner !== c.orig || c.lost ? "" : '<span class="db-xp db-xp1">Draft pick</span>'}${via ? `<span class="db-v">${via}</span>` : ""}${extraCards}${lostCards}</td>`;
       }
       rows += "</tr>";
     }
@@ -783,7 +783,7 @@
           if (ks.length) nKeep++; else nOpen++;
           if (ks.length > 1) nClash++;
           const from = c.orig !== o.id ? `<span class="dt-tag dt-in">from ${esc(b.names[c.orig])}</span>` : "";
-          lines.push(`<div class="dt-row${ks.length > 1 ? " dt-clash" : ks.length ? " dt-keep" : " dt-open"}"><div class="dt-rd"><b>R${rd}</b><span>${pos}</span></div><div class="dt-body">${from}${ks.length ? ks.map(pl).join("") : '<span class="dt-new">Draft pick: no keeper option, so this pick is used in the draft</span>'}${ks.length > 1 ? `<div class="dt-note">Clash: ${ks.length} options cost this pick. Only one can be kept here; the others need an earlier pick.</div>` : ""}</div></div>`);
+          lines.push(`<div class="dt-row${ks.length > 1 ? " dt-clash" : ks.length ? " dt-keep" : " dt-open"}"><div class="dt-rd"><b>R${rd}</b></div><div class="dt-body">${from}${ks.length ? ks.map(pl).join("") : '<span class="dt-new">Draft pick: no keeper option, so this pick is used in the draft</span>'}${ks.length > 1 ? `<div class="dt-note">Clash: ${ks.length} options cost this pick. Only one can be kept here; the others need an earlier pick.</div>` : ""}</div></div>`);
         }
         // A traded-away pick and any keeper options that needed it share one row.
         const outTags = gone.map((c) => `<span class="dt-tag dt-out">own pick traded to ${esc(b.names[c.owner])}</span>`).join(" ");
