@@ -450,7 +450,7 @@
       // same round they all show in that slot (spread over the team's picks if it has more than one in that round).
       const unplaced = {};
       for (const t of teams) {
-        const cands = t.rows.filter((r) => r.costs[0] != null).map((r) => ({ name: r.name, pos: r.pos, cost: r.costs[0] }))
+        const cands = t.rows.filter((r) => r.costs[0] != null).map((r) => ({ name: r.name, pos: r.pos, nfl: r.team, cost: r.costs[0], rd: r.rd, how: r.how }))
           .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name));
         const byRound = {};
         for (const c of cands) (byRound[c.cost] = byRound[c.cost] || []).push(c);
@@ -540,7 +540,7 @@
     return `<div class="sched-all">${all}</div>${one}`;
   }
   // Schedule controls live in the Standings header row (shown only on the Schedule tab), so switching tabs doesn't shift the table.
-  const scheduleControls = (m) => `<div class="sched-bar" id="sched-bar" hidden><label>Team <select id="sched-team"><option value="">All teams</option>${m.teams.map((t) => `<option value="${t.id}">${esc(t.person)}</option>`).join("")}</select></label><label class="show-all" id="sched-rem-wrap" hidden><input type="checkbox" id="sched-rem" checked> Remaining games only</label></div>`;
+  const scheduleControls = (m) => `<div class="sched-bar" id="sched-bar" hidden><label>Team <select id="sched-team"><option value="">All teams (board)</option>${m.teams.map((t) => `<option value="${t.id}">${esc(t.person)}</option>`).join("")}</select></label><label class="show-all" id="sched-rem-wrap" hidden><input type="checkbox" id="sched-rem" checked> Remaining games only</label></div>`;
 
   // Playoffs: winners bracket only. Scores appear once a playoff week is final; live scoring stays in Sleeper.
   function championBanner(b) {
@@ -648,17 +648,12 @@
       });
       tblH.addEventListener("mouseleave", clear);
     }
+    // Picking a team swaps the board for that team's own round-by-round view; "All teams" brings the board back.
     const dbSel = document.getElementById("db-team");
     if (dbSel) dbSel.addEventListener("change", () => {
-      const v = dbSel.value, tbl = document.querySelector("table.db"), sum = document.getElementById("db-sum");
-      tbl.classList.toggle("db-focus", !!v);
-      tbl.querySelectorAll("td.db-c").forEach((td) => td.classList.toggle("db-me", td.dataset.o === v));
-      if (!v) { sum.hidden = true; return; }
-      const mine = [...tbl.querySelectorAll(`td.db-c[data-o="${v}"]`)];
-      const kp = mine.filter((td) => td.classList.contains("db-kp")).length, clash = mine.filter((td) => td.classList.contains("db-clash")).length;
-      const first = mine.find((td) => !td.classList.contains("db-kp"));
-      sum.hidden = false;
-      sum.textContent = `${dbSel.selectedOptions[0].text}: ${mine.length} picks, ${kp} filled by keeper options, ${mine.length - kp} open${first ? ` (first open pick ${first.querySelector(".db-pos").textContent})` : ""}${clash ? `, ${clash} clash${clash > 1 ? "es" : ""}` : ""}.`;
+      const v = dbSel.value;
+      document.querySelectorAll(".db-board").forEach((x) => { x.hidden = !!v; });
+      document.querySelectorAll(".dt").forEach((x) => { x.hidden = x.dataset.team !== v; });
     });
   }
 
@@ -757,16 +752,44 @@
       }
       rows += "</tr>";
     }
+    // Team view: one team's draft round by round, with what each keeper option costs and where every pick went.
+    const teamView = (o) => {
+      const lines = [];
+      let nPicks = 0, nKeep = 0, nClash = 0, nOpen = 0;
+      for (let rd = 1; rd <= C.rounds; rd++) {
+        const mine = [], gone = [];
+        for (let sl = 1; sl <= n; sl++) {
+          const c = b.cells[`${rd},${sl}`];
+          if (c.owner === o.id) mine.push({ c, pos: `${rd}.${String(sl).padStart(2, "0")}` });
+          else if (c.orig === o.id) gone.push(c);
+        }
+        const noPick = (b.unplaced[o.id] || []).filter((k) => k.cost === rd);
+        const pl = (k) => `<div class="dt-pl"><span class="pos pos-${esc(k.pos)}">${esc(k.pos)}</span><span class="dt-nm">${esc(k.name)}</span>${k.nfl && k.pos !== "DEF" ? `<span class="nfl">${esc(k.nfl)}</span>` : ""}<span class="dt-why">${k.rd === "FA" ? "undrafted pickup" : `drafted ${ordinal(k.rd)}`}${k.how === "Trade" ? " · via trade" : ""}</span></div>`;
+        for (const { c, pos } of mine) {
+          nPicks++;
+          const ks = c.keepers || [];
+          if (ks.length) nKeep++; else nOpen++;
+          if (ks.length > 1) nClash++;
+          const from = c.orig !== o.id ? `<span class="dt-tag dt-in">from ${esc(b.names[c.orig])}</span>` : "";
+          lines.push(`<div class="dt-row${ks.length > 1 ? " dt-clash" : ks.length ? " dt-keep" : ""}"><div class="dt-rd"><b>R${rd}</b><span>${pos}</span></div><div class="dt-body">${from}${ks.length ? ks.map(pl).join("") : '<span class="muted">Open pick</span>'}${ks.length > 1 ? `<div class="dt-note">Clash: ${ks.length} options cost this pick. Only one can be kept here; the others need an earlier pick.</div>` : ""}</div></div>`);
+        }
+        for (const c of gone) lines.push(`<div class="dt-row dt-gone"><div class="dt-rd"><b>R${rd}</b></div><div class="dt-body"><span class="dt-tag dt-out">traded to ${esc(b.names[c.owner])}</span>${(c.keepers || []).length ? "" : ""}</div></div>`);
+        if (noPick.length) lines.push(`<div class="dt-row dt-clash"><div class="dt-rd"><b>R${rd}</b></div><div class="dt-body">${noPick.map(pl).join("")}<div class="dt-note">No R${rd} pick to keep ${noPick.length > 1 ? "these players" : "this player"} with (it was traded away); keeping would need an earlier pick.</div></div></div>`);
+      }
+      return `<div class="dt" data-team="${o.id}" hidden><div class="dt-stats"><span><b>${nPicks}</b> picks</span><span><b>${nKeep}</b> with keeper options</span><span><b>${nOpen}</b> open</span>${nClash ? `<span class="dt-warn"><b>${nClash}</b> clash${nClash > 1 ? "es" : ""}</span>` : ""}</div>${lines.join("")}</div>`;
+    };
+    const teamViews = b.order.map(teamView).join("");
     const un = Object.entries(b.unplaced).map(([rid, cs]) => `<li><b>${esc(b.names[rid])}:</b> ${cs.map((c) => `${esc(c.name)} (R${c.cost})`).join(", ")}</li>`).join("");
     // "My draft" picker: highlights one team's picks and keeper options and sums them up.
     const opts = b.order.map((o) => `<option value="${o.id}">${esc(o.name)}</option>`).join("");
-    return `<section id="draft"><div class="sec-head"><h2>${esc(b.season)} draft board</h2><label class="db-pick">Team <select id="db-team"><option value="">All teams</option>${opts}</select></label></div>
+    return `<section id="draft"><div class="sec-head"><h2>${esc(b.season)} draft board</h2><label class="db-pick">Team <select id="db-team"><option value="">All teams (board)</option>${opts}</select></label></div>
       <p class="db-mobile">For the best viewing experience, use a desktop browser.</p>
-      <p class="db-sum" id="db-sum" hidden></p>
+
       <p class="db-warn">Projected. Order is the reverse of the final standings for now: the lottery sets picks 1–6 and the playoffs set 7–10. Every keeper option is shown on the pick it would use. Slots with more than one option (orange border) are a clash: only one can be kept there, and the other would need an earlier pick.</p>
-      <div class="scroll db-wrap"><table class="db"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
+      ${teamViews}
+      <div class="db-board"><div class="scroll db-wrap"><table class="db"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
       <div class="db-legend"><span><i class="db-sw db-sw-k"></i>Keeper option</span><span><i class="db-sw db-sw-t"></i>Traded pick (new owner, via original team)</span><span><i class="db-sw"></i>Open pick</span></div>
-      ${un ? `<p class="db-warn">No pick in their round (traded away) for these keeper options:</p><ul class="db-un">${un}</ul>` : ""}</section>`;
+      ${un ? `<p class="db-warn">No pick in their round (traded away) for these keeper options:</p><ul class="db-un">${un}</ul>` : ""}</div></section>`;
   }
 
   function render(m) {

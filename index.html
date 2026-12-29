@@ -180,6 +180,25 @@
   table.db .db-k .db-o { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
   .db-mobile { display:none; font-size:12.5px; color:#59a7ff; background:#16202b; border:1px solid #3a5a7a; border-radius:8px; padding:6px 10px; margin:0 0 10px; }
   @media (max-width: 900px) { .db-mobile { display:block; } }
+  /* Team view */
+  .dt { max-width:760px; }
+  .dt-stats { display:flex; flex-wrap:wrap; gap:8px 18px; font-size:13.5px; color:var(--muted); margin:0 0 12px; }
+  .dt-stats b { color:var(--ink); font-size:16px; margin-right:3px; }
+  .dt-stats .dt-warn b, .dt-stats .dt-warn { color:#feae58; }
+  .dt-row { display:grid; grid-template-columns:64px 1fr; gap:12px; padding:9px 12px; border:1px solid var(--line); border-radius:8px; background:var(--head); margin-bottom:6px; }
+  .dt-row.dt-keep { background:#241f12; border-color:#6b5520; }
+  .dt-row.dt-clash { background:#241f12; border-color:#feae58; }
+  .dt-row.dt-gone { opacity:.6; }
+  .dt-rd b { display:block; font-size:15px; }
+  .dt-rd span { font-size:11.5px; color:var(--muted); }
+  .dt-pl { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; padding:2px 0; }
+  .dt-pl .pos { min-width:30px; font-size:12px; }
+  .dt-nm { font-weight:600; color:#f5c451; }
+  .dt-why { font-size:11.5px; color:var(--muted); margin-left:auto; }
+  .dt-tag { display:inline-block; font-size:11px; border-radius:4px; padding:0 6px; margin-bottom:4px; }
+  .dt-in { color:#59a7ff; border:1px solid #3a5a7a; }
+  .dt-out { color:var(--muted); border:1px solid var(--line); }
+  .dt-note { font-size:11.5px; color:#feae58; margin-top:4px; }
   .db-un { font-size:12px; color:var(--muted); margin:0; padding-left:18px; }
   .champ-banner { position:relative; overflow:hidden; border-radius:12px; padding:16px 18px; margin:0 0 16px; background:linear-gradient(120deg,#2a2210 0%,#3a2d0c 45%,#1f1a0d 100%); border:1px solid #6b5520; display:flex; align-items:center; gap:16px; }
   .champ-banner::before { content:""; position:absolute; inset:0; background:radial-gradient(circle at 12% 50%,rgba(255,214,102,.22),transparent 45%); pointer-events:none; }
@@ -299,8 +318,8 @@
 </header>
 <main id="app"></main>
 <footer>Data comes live from Sleeper each time the page loads. Keeper costs follow the league rules in config.js.</footer>
-<script src="config.js?v=93"></script>
-<script src="app.js?v=93"></script>
+<script src="config.js?v=94"></script>
+<script src="app.js?v=94"></script>
 <button id="to-top" type="button" aria-label="Back to top" title="Back to top">&uarr; Back to top</button>
 <script>
   (function () {
