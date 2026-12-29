@@ -331,6 +331,12 @@
       };
       const toGames = (br, kind) => (br || []).map((b) => ({ m: b.m, r: b.r, p: b.p, week: pStartW + b.r - 1, a: side(b, "t1", b.r, kind), b: side(b, "t2", b.r, kind), w: b.w, l: b.l }));
       const games = toGames(d.bracket, "semifinal");
+      // Sleeper can take a while to fill in the bracket's winners after the week is scored, so fall back to the scores.
+      games.forEach((g) => {
+        if (g.w || !g.a.rid || !g.b.rid || g.a.score == null || g.b.score == null || g.a.score === g.b.score) return;
+        g.w = g.a.score > g.b.score ? g.a.rid : g.b.rid;
+        g.a.won = g.w === g.a.rid; g.b.won = g.w === g.b.rid;
+      });
       const consGames = toGames(d.consolation, "consolation").map((g) => ({ ...g, cons: true }));
       // Toilet bowl: Sleeper's w/l in the losers bracket can mean "advances" rather than "won", so mark
       // the matchup winner from the scores instead.
@@ -522,14 +528,15 @@
     const live = {};
     if (tk && tk.mode !== "upcoming") for (const [a, b] of tk.games) { live[a.rid] = { ...a, lead: a.score > b.score, done: !a.left && !b.left }; live[b.rid] = { ...b, lead: b.score > a.score, done: !a.left && !b.left }; }
     const liveFor = (g) => (tk && g.week === tk.week && g.a.rid && g.b.rid && g.a.score == null && live[g.a.rid] && live[g.b.rid] ? [live[g.a.rid], live[g.b.rid]] : null);
-    const liveSide = (x, L) => `<div class="pm-team"><span class="pm-seed">${x.seed || ""}</span><span class="pm-name${L.lead ? " pm-lead" : ""}">${esc(x.name)}</span><span class="pm-score${L.lead ? " pm-lead" : ""}">${L.score.toFixed(1)}</span></div>`;
+    // Once every starter in the game has played, the winner gets the W tag and the loser is dimmed, even before Sleeper finalises the week.
+    const liveSide = (x, L, other) => { const fin = L.done && L.score !== other.score; return `<div class="pm-team${fin && !L.lead ? " pm-out" : ""}"><span class="pm-seed">${x.seed || ""}</span><span class="pm-name${L.lead ? " pm-lead" : ""}">${esc(x.name)}${fin && L.lead ? '<span class="w-tag">W</span>' : ""}</span><span class="pm-score${L.lead ? " pm-lead" : ""}">${L.score.toFixed(1)}</span></div>`; };
     const side = (x, g) => x.rid
       ? `<div class="pm-team${g.w && x.won ? " pm-win" : ""}${g.w && !x.won ? " pm-out" : ""}"><span class="pm-seed">${x.seed || ""}</span><span class="pm-name">${esc(x.name)}${g.w && x.won ? '<span class="w-tag">W</span>' : ""}${g.p === 1 && x.won && !g.cons ? " 🏆" : ""}</span><span class="pm-score">${x.score != null ? x.score.toFixed(1) : ""}</span></div>`
       : `<div class="pm-team pm-tbd"><span class="pm-seed"></span><span class="pm-name">${esc(x.label)}</span></div>`;
     const bracketGrid = (r1, r2, t1, t2) => `<div class="pm-bracket"><div class="pm-col">${r1.map((g) => card(g, t1(g))).join("")}</div><div class="pm-arrow" aria-hidden="true">›</div><div class="pm-col">${r2.map((g) => card(g, t2(g))).join("")}</div></div>`;
     const card = (g, title) => {
       const L = liveFor(g);
-      const rows = L ? liveSide(g.a, L[0]) + liveSide(g.b, L[1]) : side(g.a, g) + side(g.b, g);
+      const rows = L ? liveSide(g.a, L[0], L[1]) + liveSide(g.b, L[1], L[0]) : side(g.a, g) + side(g.b, g);
       return `<div><p class="pm-label">${title} · Week ${g.week}</p><div class="pm${g.p === 1 && !g.cons ? " pm-final" : ""}">${rows}</div></div>`;
     };
     const r1 = p.games.filter((g) => g.r === 1).sort((a, b) => a.m - b.m);
