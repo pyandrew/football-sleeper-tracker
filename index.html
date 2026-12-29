@@ -142,7 +142,7 @@
   .db-k { display:flex; justify-content:space-between; gap:6px; margin-top:3px; padding:2px 4px; background:rgba(245,196,81,.08); border-radius:4px; }
   .db-k .db-o { display:inline; }
   .db-kr { font-size:10px; color:#cbb67e; font-weight:700; }
-  td.db-clash { border-color:#feae58; }
+  td.db-c.db-clash { border-color:#feae58; }
   td.db-tr { border-color:#3a5a7a; background:#18212b; }
   td.db-tr .db-o { color:#59a7ff; }
   td.db-kp { border-color:#6b5520; background:#241f12; }
@@ -156,6 +156,11 @@
   table.db.db-focus td.db-me { outline:1px solid var(--muted); }
   .db-pick { font-size:13px; }
   .db-sum { font-size:13px; margin:0 0 10px; }
+  .db-more summary { cursor:pointer; font-size:10px; color:#cbb67e; margin-top:3px; list-style:none; }
+  .db-more summary::-webkit-details-marker { display:none; }
+  .draft-banner { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:18px; padding:14px 18px; border-radius:10px; background:linear-gradient(120deg,#16202b,#1c2733); border:1px solid #3a5a7a; color:#d6e6f7; text-decoration:none; font-size:15px; }
+  .draft-banner b { color:#59a7ff; }
+  .draft-banner:hover { border-color:#59a7ff; }
   .db-un { font-size:12px; color:var(--muted); margin:0; padding-left:18px; }
   .champ-banner { position:relative; overflow:hidden; border-radius:12px; padding:16px 18px; margin:0 0 16px; background:linear-gradient(120deg,#2a2210 0%,#3a2d0c 45%,#1f1a0d 100%); border:1px solid #6b5520; display:flex; align-items:center; gap:16px; }
   .champ-banner::before { content:""; position:absolute; inset:0; background:radial-gradient(circle at 12% 50%,rgba(255,214,102,.22),transparent 45%); pointer-events:none; }
@@ -275,8 +280,8 @@
 </header>
 <main id="app"></main>
 <footer>Data comes live from Sleeper each time the page loads. Keeper costs follow the league rules in config.js.</footer>
-<script src="config.js?v=85"></script>
-<script src="app.js?v=85"></script>
+<script src="config.js?v=86"></script>
+<script src="app.js?v=86"></script>
 <button id="to-top" type="button" aria-label="Back to top" title="Back to top">&uarr; Back to top</button>
 <script>
   (function () {

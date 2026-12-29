@@ -4,6 +4,8 @@
   const API = "https://api.sleeper.app/v1";
   const app = document.getElementById("app");
   const statusEl = document.getElementById("status");
+  // ?draft shows next season's draft board on its own page instead of the tracker.
+  const DRAFT_PAGE = /[?&]draft\b/.test(location.search);
   // Site version = the ?v= cache-bust number on this script tag, shown in the footer so a refresh is easy to confirm.
   const siteVersion = ((document.currentScript && /[?&]v=(\d+)/.exec(document.currentScript.src)) || [])[1];
   const footerEl = document.querySelector("footer");
@@ -435,7 +437,7 @@
     // Next season's draft board: linear order (reverse of the final standings for now; the lottery sets 1-6 and the
     // playoffs set 7-10 later), traded picks, and every keeper option placed on the pick it would use.
     let draftBoard = null;
-    const showDraft = /[?&]draft\b/.test(location.search) || C.showDraftBoard;
+    const showDraft = DRAFT_PAGE;
     if (showDraft && C.pickSeasons.length) {
       const season = C.pickSeasons[0];
       const order = teams.slice().reverse();                      // slot 1 = worst record
@@ -628,6 +630,22 @@
     return `<section class="ticker"><div class="tk-head">Week ${t.week} · ${t.mode === "upcoming" && t.firstDay ? `First game ${t.firstDay}` : label}<span class="tk-sort"> · ${t.mode === "upcoming" ? "Marquee matchups first" : "Nail-biters first"}</span></div><div class="tk-cards">${cards}</div></section>`;
   }
 
+  // Draft board team picker: fades everyone else's picks and sums up the chosen team's draft.
+  function wireDraft() {
+    const dbSel = document.getElementById("db-team");
+    if (dbSel) dbSel.addEventListener("change", () => {
+      const v = dbSel.value, tbl = document.querySelector("table.db"), sum = document.getElementById("db-sum");
+      tbl.classList.toggle("db-focus", !!v);
+      tbl.querySelectorAll("td.db-c").forEach((td) => td.classList.toggle("db-me", td.dataset.o === v));
+      if (!v) { sum.hidden = true; return; }
+      const mine = [...tbl.querySelectorAll(`td.db-c[data-o="${v}"]`)];
+      const kp = mine.filter((td) => td.classList.contains("db-kp")).length, clash = mine.filter((td) => td.classList.contains("db-clash")).length;
+      const first = mine.find((td) => !td.classList.contains("db-kp"));
+      sum.hidden = false;
+      sum.textContent = `${dbSel.selectedOptions[0].text}: ${mine.length} picks, ${kp} filled by keeper options, ${mine.length - kp} open${first ? ` (first open pick ${first.querySelector(".db-v").textContent.split(" ")[0]})` : ""}${clash ? `, ${clash} clash${clash > 1 ? "es" : ""}` : ""}.`;
+    });
+  }
+
   function wireStandingsToggle() {
     const sec = document.getElementById("standings");
     if (!sec) return;
@@ -655,19 +673,6 @@
         head.innerHTML = sel ? `vs ${sel.dataset.name}` : headDef;
       }));
     }
-    // Draft board team picker
-    const dbSel = document.getElementById("db-team");
-    if (dbSel) dbSel.addEventListener("change", () => {
-      const v = dbSel.value, tbl = document.querySelector("table.db"), sum = document.getElementById("db-sum");
-      tbl.classList.toggle("db-focus", !!v);
-      tbl.querySelectorAll("td.db-c").forEach((td) => td.classList.toggle("db-me", td.dataset.o === v));
-      if (!v) { sum.hidden = true; return; }
-      const mine = [...tbl.querySelectorAll(`td.db-c[data-o="${v}"]`)];
-      const kp = mine.filter((td) => td.classList.contains("db-kp")).length, clash = mine.filter((td) => td.classList.contains("db-clash")).length;
-      const first = mine.find((td) => !td.classList.contains("db-kp"));
-      sum.hidden = false;
-      sum.textContent = `${dbSel.selectedOptions[0].text}: ${mine.length} picks, ${kp} filled by keeper options, ${mine.length - kp} open${first ? ` (first open pick ${first.querySelector(".db-v").textContent.split(" ")[0]})` : ""}${clash ? `, ${clash} clash${clash > 1 ? "es" : ""}` : ""}.`;
-    });
     // Records at each dot appear only while that team's line is hovered; they don't exist otherwise.
     const svg = sec.querySelector("svg.bump");
     const touch = window.matchMedia("(hover: none)").matches;
@@ -730,7 +735,7 @@
         const c = b.cells[`${rd},${s}`];
         const pos = `${rd}.${String(s).padStart(2, "0")}`;
         const via = c.owner !== c.orig ? ` · via ${esc(b.names[c.orig])}` : "";
-        if (c.keepers) rows += `<td data-o="${c.owner}" class="db-c db-kp${c.owner !== c.orig ? " db-tr" : ""}${c.keepers.length > 1 ? " db-clash" : ""}"><span class="db-v">${esc(b.names[c.owner])}${via}</span>${c.keepers.map((k) => `<span class="db-k"><span class="db-o">${esc(k.name)}</span><span class="db-kr">R${k.cost}</span></span>`).join("")}</td>`;
+        if (c.keepers) rows += `<td data-o="${c.owner}" class="db-c db-kp${c.owner !== c.orig ? " db-tr" : ""}${c.keepers.length > 1 ? " db-clash" : ""}"><span class="db-v">${esc(b.names[c.owner])}${via}</span>${(() => { const kc = (k) => `<span class="db-k"><span class="db-o">${esc(k.name)}</span><span class="db-kr">R${k.cost}</span></span>`; const ks = c.keepers; return ks.length > 3 ? ks.slice(0, 3).map(kc).join("") + `<details class="db-more"><summary>+${ks.length - 3} more</summary>${ks.slice(3).map(kc).join("")}</details>` : ks.map(kc).join(""); })()}</td>`;
         else rows += `<td data-o="${c.owner}" class="db-c${c.owner !== c.orig ? " db-tr" : ""}"><span class="db-o">${esc(b.names[c.owner])}</span><span class="db-v">${pos}${via}</span></td>`;
       }
       rows += "</tr>";
@@ -747,6 +752,14 @@
   }
 
   function render(m) {
+    if (DRAFT_PAGE) {
+      document.title = `${m.draftBoard ? m.draftBoard.season + " " : ""}Draft preview · ${document.title}`;
+      const h1 = document.querySelector("header h1"); if (h1 && m.draftBoard) h1.textContent = `${m.leagueName || "League"} · ${m.draftBoard.season} Draft Preview`;
+      app.innerHTML = `<nav class="teams"><div class="nav-row"><a href="./">&larr; Back to the tracker</a><span class="sep" aria-hidden="true"></span><a class="info" href="./#rules">Keeper rules</a></div></nav>${m.draftBoard ? draftView(m.draftBoard) : "<p class='muted'>No draft picks set up for next season yet.</p>"}`;
+      statusEl.textContent = `Live from Sleeper · updated ${new Date().toLocaleString()}`;
+      wireDraft();
+      return;
+    }
     // Each cell shows the keeper round plus which keep it would be (small). priorKeeps stays 0 until
     // past seasons' keeper picks are read in (next season), so this year keep # = column order.
     const costCell = (c, i, r) => (c ? `<td class="num">${ordinal(c)}<span class="keep-n">${ordinal(i + 1 + (r.priorKeeps || 0))}</span></td>` : `<td class="num muted">—</td>`);
@@ -829,8 +842,8 @@
         ${bump ? `<div data-pane="results" hidden>${resultsGrid(m)}</div>` : ""}
         ${bump ? `<div data-pane="schedule" hidden>${scheduleView(m)}</div>` : ""}
       </section>
-      ${m.draftBoard ? draftView(m.draftBoard) : ""}
       <section id="moves"><div class="sec-head"><h2>Recent moves</h2>${hasOld ? '<label class="show-all"><input type="checkbox" id="moves-all"> Show full season</label>' : ""}</div><ul class="moves">${recent || "<li class='muted'>No moves yet.</li>"}</ul></section>
+      ${m.playoffs && C.pickSeasons.length ? `<a class="draft-banner" href="?draft"><span><b>${esc(C.pickSeasons[0])} draft preview</b> · every team's picks and keeper options</span><span aria-hidden="true">&rarr;</span></a>` : ""}
       ${teamSections}
       <section id="rules"><h2>Keeper rules</h2><p><a href="rules.html">Read the full league rules &rarr;</a></p><p class="sub">Keeper costs show the round needed for each consecutive keep. "—" means the player can't be kept that year. Collisions (two keepers in one round) and traded-away picks can push a keeper to an earlier round; this page shows the base cost only.</p><table><tbody>${rules}</tbody></table></section>`;
     statusEl.textContent = `Live from Sleeper · updated ${new Date().toLocaleString()}`;
