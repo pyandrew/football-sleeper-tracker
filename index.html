@@ -196,6 +196,8 @@
   table.db td.db-rd.db-hl { color:#59a7ff; }
   /* Draft page uses the full window width and fixed, equal columns so all 10 teams fit on a desktop screen. */
   body.draft-page header, body.draft-page main { max-width:none; }
+  /* The page's sticky top bar would sit on top of the board's sticky header, so on the draft page it scrolls away. */
+  body.draft-page nav.teams { position:static; }
   body.draft-page table.db { table-layout:fixed; min-width:1000px; }
   body.draft-page table.db col.db-rdcol, body.draft-page table.db th:first-child { width:34px; }
   table.db .db-k { min-width:0; }
