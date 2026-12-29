@@ -524,7 +524,7 @@
     const liveFor = (g) => (tk && g.week === tk.week && g.a.rid && g.b.rid && g.a.score == null && live[g.a.rid] && live[g.b.rid] ? [live[g.a.rid], live[g.b.rid]] : null);
     const liveSide = (x, L) => `<div class="pm-team"><span class="pm-seed">${x.seed || ""}</span><span class="pm-name${L.lead ? " pm-lead" : ""}">${esc(x.name)}</span><span class="pm-score${L.lead ? " pm-lead" : ""}">${L.score.toFixed(1)}</span></div>`;
     const side = (x, g) => x.rid
-      ? `<div class="pm-team${g.w && x.won ? " pm-win" : ""}${g.w && !x.won ? " pm-out" : ""}"><span class="pm-seed">${x.seed || ""}</span><span class="pm-name">${esc(x.name)}${g.p === 1 && x.won ? " 🏆" : ""}</span><span class="pm-score">${x.score != null ? x.score.toFixed(1) : ""}</span></div>`
+      ? `<div class="pm-team${g.w && x.won ? " pm-win" : ""}${g.w && !x.won ? " pm-out" : ""}"><span class="pm-seed">${x.seed || ""}</span><span class="pm-name">${esc(x.name)}${g.w && x.won ? '<span class="w-tag">W</span>' : ""}${g.p === 1 && x.won && !g.cons ? " 🏆" : ""}</span><span class="pm-score">${x.score != null ? x.score.toFixed(1) : ""}</span></div>`
       : `<div class="pm-team pm-tbd"><span class="pm-seed"></span><span class="pm-name">${esc(x.label)}</span></div>`;
     const bracketGrid = (r1, r2, t1, t2) => `<div class="pm-bracket"><div class="pm-col">${r1.map((g) => card(g, t1(g))).join("")}</div><div class="pm-arrow" aria-hidden="true">›</div><div class="pm-col">${r2.map((g) => card(g, t2(g))).join("")}</div></div>`;
     const card = (g, title) => {
@@ -579,7 +579,9 @@
       const extra = !done && a.proj != null && b.proj != null;
       // Before kickoff every starter is still to play, so Left is dropped and only Proj shows.
       const up = t.mode === "upcoming";
-      const cell = (x, lead) => `<span class="tk-name${lead ? " lead" : ""}">${esc(x.name)}</span><span class="tk-score${lead ? " lead" : ""}${t.mode === "upcoming" ? " proj" : ""}">${x.score.toFixed(1)}</span>`
+      // Final: green "W" tag on the winner, loser dimmed (no tag on a tie).
+      const tied = a.score === b.score;
+      const cell = (x, lead) => `<span class="tk-name${lead ? " lead" : ""}${done && !lead && !tied ? " tk-lose" : ""}">${esc(x.name)}${done && lead ? '<span class="w-tag">W</span>' : ""}</span><span class="tk-score${lead ? " lead" : ""}${done && !lead && !tied ? " tk-lose" : ""}${t.mode === "upcoming" ? " proj" : ""}">${x.score.toFixed(1)}</span>`
         + (extra ? (up ? `<span class="tk-proj tk-sep">${x.proj.toFixed(1)}</span>` : `<span class="tk-left tk-sep">${x.left}</span><span class="tk-proj">${x.proj.toFixed(1)}</span>`) : "");
       // The Score header stays on finished cards too, so every card is the same height.
       const head = `<span></span><span class="tk-hd tk-hd-score">Score</span>` + (extra ? (up ? `<span class="tk-hd tk-sep">Proj</span>` : `<span class="tk-hd tk-left tk-sep">Left</span><span class="tk-hd">Proj</span>`) : "");

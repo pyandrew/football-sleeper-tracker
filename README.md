@@ -51,6 +51,7 @@ Once the toilet-bowl final is played, a smaller brown 💩 banner sits under it:
 
 ### Playoffs
 - **Live games:** this week's bracket cards show the live score with the leader in green (players left and projections are in the ticker) until Sleeper finalises the week; then the final score.
+- **Winners:** once a game is final, the winner gets a small green **W** tag after their name (on both the bracket cards and the ticker) and the loser is dimmed. The championship winner also gets 🏆.
 Appears automatically from the first playoff week (week 16), between the lineup alerts and the standings, and stays up after the final. Add `?playoffs` to the address to preview it early.
 - **Bracket:** the 4-team winners bracket from Sleeper, with the semifinals in week 16 and the Championship 🏆 plus the 3rd-place game in week 17. During a week the matchups show without scores; each final score appears once that week is over. Live scoring stays in Sleeper.
 - **Show toilet bowl / consolation:** a checkbox reveals Sleeper's losers bracket (seeds 7–10). It's hidden by default; the checkbox shows it. With `toiletBowl: true` in `config.js` (this league), it's labelled as a toilet bowl: week 16 "Toilet bowl 1/2", then week 17 "7th place" (the week-16 winners) and "Last place 💩" (the week-16 losers). Which week-17 game is which, and who won each game, is worked out from the scores, since Sleeper's losers-bracket "w" can mean "advances". Set `toiletBowl: false` for a regular consolation bracket.
