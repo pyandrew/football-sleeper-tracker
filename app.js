@@ -456,7 +456,12 @@
         for (const c of cands) (byRound[c.cost] = byRound[c.cost] || []).push(c);
         for (const [rd, cs] of Object.entries(byRound)) {
           const mine = Object.entries(cells).filter(([k, v]) => +k.split(",")[0] === +rd && v.owner === t.id).sort((a, b) => +a[0].split(",")[1] - +b[0].split(",")[1]).map((e) => e[1]);
-          if (!mine.length) { (unplaced[t.id] = unplaced[t.id] || []).push(...cs); continue; }
+          if (!mine.length) {
+            // No pick in that round (traded away): still show them, in red, in the team's own slot for that round.
+            (unplaced[t.id] = unplaced[t.id] || []).push(...cs);
+            const own = cells[`${rd},${slotOf[t.id]}`]; (own.lost = own.lost || []).push(...cs);
+            continue;
+          }
           cs.forEach((c, i) => { const cell = mine[Math.min(i, mine.length - 1)]; (cell.keepers = cell.keepers || []).push(c); });
         }
       }
@@ -747,8 +752,9 @@
         const pos = `${rd}.${String(s).padStart(2, "0")}`;
         // The team is in the column header, so a cell only names an owner when the pick was traded.
         const via = c.owner !== c.orig ? `${esc(b.names[c.owner])} · via ${esc(b.names[c.orig])}` : "";
-        if (c.keepers) rows += `<td data-o="${c.owner}" data-s="${s}" data-r="${rd}" class="db-c db-kp${c.owner !== c.orig ? " db-tr" : ""}${c.keepers.length > 1 ? " db-clash" : ""}">${via ? `<span class="db-v">${via}</span>` : ""}${(() => { const kc = (k) => `<span class="db-k"><span class="db-o">${esc(k.name)}</span><span class="pos pos-${esc(k.pos)} db-kpos">${esc(k.pos)}</span></span>`; const ks = c.keepers; return ks.map(kc).join(""); })()}</td>`;
-        else rows += `<td data-o="${c.owner}" data-s="${s}" data-r="${rd}" class="db-c${c.owner !== c.orig ? " db-tr" : ""}"><span class="db-o db-pos">${pos}</span>${via ? `<span class="db-v">${via}</span>` : ""}</td>`;
+        const lostCards = (c.lost || []).map((k) => `<span class="db-k db-lost" title="No ${rd === 1 ? "1st" : "R" + rd} pick left to keep him with"><span class="db-o">${esc(k.name)}</span><span class="pos pos-${esc(k.pos)} db-kpos">${esc(k.pos)}</span></span>`).join("");
+        if (c.keepers) rows += `<td data-o="${c.owner}" data-s="${s}" data-r="${rd}" class="db-c db-kp${c.owner !== c.orig ? " db-tr" : ""}${c.keepers.length > 1 ? " db-clash" : ""}">${via ? `<span class="db-v">${via}</span>` : ""}${(() => { const kc = (k) => `<span class="db-k"><span class="db-o">${esc(k.name)}</span><span class="pos pos-${esc(k.pos)} db-kpos">${esc(k.pos)}</span></span>`; const ks = c.keepers; return ks.map(kc).join(""); })()}${lostCards}</td>`;
+        else rows += `<td data-o="${c.owner}" data-s="${s}" data-r="${rd}" class="db-c${c.owner !== c.orig ? " db-tr" : ""}"><span class="db-o db-pos">${pos}</span>${via ? `<span class="db-v">${via}</span>` : ""}${lostCards}</td>`;
       }
       rows += "</tr>";
     }
@@ -782,7 +788,6 @@
       return `<div class="dt" data-team="${o.id}" hidden><div class="dt-stats"><span><b>${nPicks}</b> picks</span><span><b>${nKeep}</b> with keeper options</span><span><b>${nOpen}</b> open</span>${nClash ? `<span class="dt-warn"><b>${nClash}</b> clash${nClash > 1 ? "es" : ""}</span>` : ""}</div>${lines.join("")}</div>`;
     };
     const teamViews = b.order.map(teamView).join("");
-    const un = Object.entries(b.unplaced).map(([rid, cs]) => `<li><b>${esc(b.names[rid])}:</b> ${cs.map((c) => `${esc(c.name)} (R${c.cost})`).join(", ")}</li>`).join("");
     // "My draft" picker: highlights one team's picks and keeper options and sums them up.
     const opts = b.order.map((o) => `<option value="${o.id}">${esc(o.name)}</option>`).join("");
     return `<section id="draft"><div class="sec-head"><h2>${esc(b.season)} draft board</h2><label class="db-pick">Team <select id="db-team"><option value="">All teams (board)</option>${opts}</select></label></div>
@@ -791,8 +796,8 @@
       <p class="db-warn">Projected. Order is the reverse of the final standings for now: the lottery sets picks 1–6 and the playoffs set 7–10. Every keeper option is shown on the pick it would use. Slots with more than one option (orange border) are a clash: only one can be kept there, and the other would need an earlier pick.</p>
       ${teamViews}
       <div class="db-board"><div class="scroll db-wrap"><table class="db"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
-      <div class="db-legend"><span><i class="db-sw db-sw-k"></i>Keeper option</span><span><i class="db-sw db-sw-t"></i>Traded pick (new owner, via original team)</span><span><i class="db-sw"></i>Open pick</span></div>
-      ${un ? `<p class="db-warn">No pick in their round (traded away) for these keeper options:</p><ul class="db-un">${un}</ul>` : ""}</div></section>`;
+      <div class="db-legend"><span><i class="db-sw db-sw-k"></i>Keeper option</span><span><i class="db-sw db-sw-t"></i>Traded pick (new owner, via original team)</span><span><i class="db-sw"></i>Open pick</span><span><i class="db-sw db-sw-x"></i>Keeper option with no pick left in that round (traded away)</span></div>
+</div></section>`;
   }
 
   function render(m) {

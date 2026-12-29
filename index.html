@@ -143,6 +143,8 @@
   .db-k .db-o { display:inline; }
   .db-kpos { font-size:10px; font-weight:700; }
   td.db-c.db-clash { border-color:#feae58; }
+  .db-k.db-lost { background:rgba(248,113,113,.12); }
+  .db-k.db-lost .db-o { color:#f87171; text-decoration:none; }
   td.db-tr { border-color:#3a5a7a; background:#18212b; }
   td.db-tr .db-o { color:#59a7ff; }
   td.db-kp { border-color:#6b5520; background:#241f12; }
@@ -151,6 +153,7 @@
   .db-legend { display:flex; gap:14px; flex-wrap:wrap; font-size:11px; color:var(--muted); margin:8px 0; }
   .db-sw { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; background:var(--head); border:1px solid var(--line); }
   .db-sw-k { background:#241f12; border-color:#6b5520; }
+  .db-sw-x { background:rgba(248,113,113,.25); border-color:#f87171; }
   .db-sw-t { background:#18212b; border-color:#3a5a7a; }
   table.db.db-focus td.db-c:not(.db-me) { opacity:.25; }
   table.db.db-focus td.db-me { outline:1px solid var(--muted); }
@@ -320,8 +323,8 @@
 </header>
 <main id="app"></main>
 <footer>Data comes live from Sleeper each time the page loads. Keeper costs follow the league rules in config.js.</footer>
-<script src="config.js?v=95"></script>
-<script src="app.js?v=95"></script>
+<script src="config.js?v=96"></script>
+<script src="app.js?v=96"></script>
 <button id="to-top" type="button" aria-label="Back to top" title="Back to top">&uarr; Back to top</button>
 <script>
   (function () {
