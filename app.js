@@ -635,8 +635,18 @@
     // Hovering a pick lights up that team's whole column (header included) and the round label for its row.
     const tblH = document.querySelector("table.db");
     if (tblH) {
-      tblH.addEventListener("mouseover", (e) => { const td = e.target.closest("[data-s]"); const s = td && td.dataset.s; tblH.querySelectorAll(".db-hl").forEach((x) => x.classList.remove("db-hl")); if (s) tblH.querySelectorAll(`[data-s="${s}"]`).forEach((x) => x.classList.add("db-hl")); if (td && td.dataset.r) { const rl = tblH.querySelector(`td.db-rd[data-r="${td.dataset.r}"]`); if (rl) rl.classList.add("db-hl"); } });
-      tblH.addEventListener("mouseleave", () => tblH.querySelectorAll(".db-hl").forEach((x) => x.classList.remove("db-hl")));
+      // One band behind the whole column (not each cell), plus the header and round label lit up.
+      const wrap = tblH.parentElement;
+      const band = document.createElement("div"); band.className = "db-band"; band.hidden = true; wrap.appendChild(band);
+      const clear = () => { tblH.querySelectorAll(".db-hl").forEach((x) => x.classList.remove("db-hl")); band.hidden = true; };
+      tblH.addEventListener("mouseover", (e) => {
+        clear();
+        const td = e.target.closest("[data-s]"); if (!td) return;
+        const th = tblH.querySelector(`th[data-s="${td.dataset.s}"]`); th.classList.add("db-hl");
+        band.style.left = `${th.getBoundingClientRect().left - wrap.getBoundingClientRect().left + wrap.scrollLeft}px`; band.style.width = `${th.offsetWidth}px`; band.style.height = `${tblH.offsetHeight}px`; band.hidden = false;
+        if (td.dataset.r) { const rl = tblH.querySelector(`td.db-rd[data-r="${td.dataset.r}"]`); if (rl) rl.classList.add("db-hl"); }
+      });
+      tblH.addEventListener("mouseleave", clear);
     }
     const dbSel = document.getElementById("db-team");
     if (dbSel) dbSel.addEventListener("change", () => {
