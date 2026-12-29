@@ -632,10 +632,10 @@
 
   // Draft board team picker: fades everyone else's picks and sums up the chosen team's draft.
   function wireDraft() {
-    // Hovering a pick lights up that team's whole column, header included.
+    // Hovering a pick lights up that team's whole column (header included) and the round label for its row.
     const tblH = document.querySelector("table.db");
     if (tblH) {
-      tblH.addEventListener("mouseover", (e) => { const td = e.target.closest("[data-s]"); const s = td && td.dataset.s; tblH.querySelectorAll(".db-hl").forEach((x) => x.classList.remove("db-hl")); if (s) tblH.querySelectorAll(`[data-s="${s}"]`).forEach((x) => x.classList.add("db-hl")); });
+      tblH.addEventListener("mouseover", (e) => { const td = e.target.closest("[data-s]"); const s = td && td.dataset.s; tblH.querySelectorAll(".db-hl").forEach((x) => x.classList.remove("db-hl")); if (s) tblH.querySelectorAll(`[data-s="${s}"]`).forEach((x) => x.classList.add("db-hl")); if (td && td.dataset.r) { const rl = tblH.querySelector(`td.db-rd[data-r="${td.dataset.r}"]`); if (rl) rl.classList.add("db-hl"); } });
       tblH.addEventListener("mouseleave", () => tblH.querySelectorAll(".db-hl").forEach((x) => x.classList.remove("db-hl")));
     }
     const dbSel = document.getElementById("db-team");
@@ -736,14 +736,14 @@
     const head = b.order.map((o, i) => `<th data-s="${i + 1}"><span class="db-pk">${i + 1}</span>${esc(o.name)}${o.lottery ? '<span class="db-lot">lottery</span>' : '<span class="db-po">playoffs</span>'}</th>`).join("");
     let rows = "";
     for (let rd = 1; rd <= C.rounds; rd++) {
-      rows += `<tr><td class="db-rd">R${rd}</td>`;
+      rows += `<tr><td class="db-rd" data-r="${rd}">R${rd}</td>`;
       for (let s = 1; s <= n; s++) {
         const c = b.cells[`${rd},${s}`];
         const pos = `${rd}.${String(s).padStart(2, "0")}`;
         // The team is in the column header, so a cell only names an owner when the pick was traded.
         const via = c.owner !== c.orig ? `${esc(b.names[c.owner])} · via ${esc(b.names[c.orig])}` : "";
-        if (c.keepers) rows += `<td data-o="${c.owner}" data-s="${s}" class="db-c db-kp${c.owner !== c.orig ? " db-tr" : ""}${c.keepers.length > 1 ? " db-clash" : ""}">${via ? `<span class="db-v">${via}</span>` : ""}${(() => { const kc = (k) => `<span class="db-k"><span class="db-o">${esc(k.name)}</span><span class="pos pos-${esc(k.pos)} db-kpos">${esc(k.pos)}</span></span>`; const ks = c.keepers; return ks.map(kc).join(""); })()}</td>`;
-        else rows += `<td data-o="${c.owner}" data-s="${s}" class="db-c${c.owner !== c.orig ? " db-tr" : ""}"><span class="db-o db-pos">${pos}</span>${via ? `<span class="db-v">${via}</span>` : ""}</td>`;
+        if (c.keepers) rows += `<td data-o="${c.owner}" data-s="${s}" data-r="${rd}" class="db-c db-kp${c.owner !== c.orig ? " db-tr" : ""}${c.keepers.length > 1 ? " db-clash" : ""}">${via ? `<span class="db-v">${via}</span>` : ""}${(() => { const kc = (k) => `<span class="db-k"><span class="db-o">${esc(k.name)}</span><span class="pos pos-${esc(k.pos)} db-kpos">${esc(k.pos)}</span></span>`; const ks = c.keepers; return ks.map(kc).join(""); })()}</td>`;
+        else rows += `<td data-o="${c.owner}" data-s="${s}" data-r="${rd}" class="db-c${c.owner !== c.orig ? " db-tr" : ""}"><span class="db-o db-pos">${pos}</span>${via ? `<span class="db-v">${via}</span>` : ""}</td>`;
       }
       rows += "</tr>";
     }
