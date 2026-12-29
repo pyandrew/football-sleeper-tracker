@@ -773,8 +773,11 @@
           const from = c.orig !== o.id ? `<span class="dt-tag dt-in">from ${esc(b.names[c.orig])}</span>` : "";
           lines.push(`<div class="dt-row${ks.length > 1 ? " dt-clash" : ks.length ? " dt-keep" : ""}"><div class="dt-rd"><b>R${rd}</b><span>${pos}</span></div><div class="dt-body">${from}${ks.length ? ks.map(pl).join("") : '<span class="muted">Open pick</span>'}${ks.length > 1 ? `<div class="dt-note">Clash: ${ks.length} options cost this pick. Only one can be kept here; the others need an earlier pick.</div>` : ""}</div></div>`);
         }
-        for (const c of gone) lines.push(`<div class="dt-row dt-gone"><div class="dt-rd"><b>R${rd}</b></div><div class="dt-body"><span class="dt-tag dt-out">traded to ${esc(b.names[c.owner])}</span>${(c.keepers || []).length ? "" : ""}</div></div>`);
-        if (noPick.length) lines.push(`<div class="dt-row dt-clash"><div class="dt-rd"><b>R${rd}</b></div><div class="dt-body">${noPick.map(pl).join("")}<div class="dt-note">No R${rd} pick to keep ${noPick.length > 1 ? "these players" : "this player"} with (it was traded away); keeping would need an earlier pick.</div></div></div>`);
+        // A traded-away pick and any keeper options that needed it share one row.
+        const outTags = gone.map((c) => `<span class="dt-tag dt-out">own pick traded to ${esc(b.names[c.owner])}</span>`).join(" ");
+        if (noPick.length) lines.push(`<div class="dt-row dt-clash"><div class="dt-rd"><b>R${rd}</b></div><div class="dt-body">${outTags}${noPick.map(pl).join("")}<div class="dt-note">No R${rd} pick to keep ${noPick.length > 1 ? "these players" : "this player"} with; keeping would need an earlier pick.</div></div></div>`);
+        else if (gone.length && !mine.length) lines.push(`<div class="dt-row dt-gone"><div class="dt-rd"><b>R${rd}</b></div><div class="dt-body">${outTags}</div></div>`);
+        else if (gone.length) lines[lines.length - 1] = lines[lines.length - 1].replace('<div class="dt-body">', `<div class="dt-body">${outTags} `);
       }
       return `<div class="dt" data-team="${o.id}" hidden><div class="dt-stats"><span><b>${nPicks}</b> picks</span><span><b>${nKeep}</b> with keeper options</span><span><b>${nOpen}</b> open</span>${nClash ? `<span class="dt-warn"><b>${nClash}</b> clash${nClash > 1 ? "es" : ""}</span>` : ""}</div>${lines.join("")}</div>`;
     };
