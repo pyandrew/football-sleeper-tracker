@@ -172,6 +172,12 @@
   .db-wrap { position:relative; }
   .db-band { position:absolute; top:0; pointer-events:none; z-index:1; border-radius:8px; background:rgba(89,167,255,.10); border:1px solid rgba(89,167,255,.55); }
   table.db td.db-rd.db-hl { color:#59a7ff; }
+  /* Draft page uses the full window width and fixed, equal columns so all 10 teams fit on a desktop screen. */
+  body.draft-page header, body.draft-page main { max-width:none; }
+  body.draft-page table.db { table-layout:fixed; min-width:1000px; }
+  body.draft-page table.db col.db-rdcol, body.draft-page table.db th:first-child { width:34px; }
+  table.db .db-k { min-width:0; }
+  table.db .db-k .db-o { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
   .db-un { font-size:12px; color:var(--muted); margin:0; padding-left:18px; }
   .champ-banner { position:relative; overflow:hidden; border-radius:12px; padding:16px 18px; margin:0 0 16px; background:linear-gradient(120deg,#2a2210 0%,#3a2d0c 45%,#1f1a0d 100%); border:1px solid #6b5520; display:flex; align-items:center; gap:16px; }
   .champ-banner::before { content:""; position:absolute; inset:0; background:radial-gradient(circle at 12% 50%,rgba(255,214,102,.22),transparent 45%); pointer-events:none; }
@@ -291,8 +297,8 @@
 </header>
 <main id="app"></main>
 <footer>Data comes live from Sleeper each time the page loads. Keeper costs follow the league rules in config.js.</footer>
-<script src="config.js?v=91"></script>
-<script src="app.js?v=91"></script>
+<script src="config.js?v=92"></script>
+<script src="app.js?v=92"></script>
 <button id="to-top" type="button" aria-label="Back to top" title="Back to top">&uarr; Back to top</button>
 <script>
   (function () {

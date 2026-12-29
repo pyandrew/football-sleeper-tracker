@@ -770,6 +770,7 @@
 
   function render(m) {
     if (DRAFT_PAGE) {
+      document.body.classList.add("draft-page");
       document.title = `${m.draftBoard ? m.draftBoard.season + " " : ""}Draft preview · ${document.title}`;
       const h1 = document.querySelector("header h1"); if (h1 && m.draftBoard) h1.textContent = `${m.leagueName || "League"} · ${m.draftBoard.season} Draft Preview`;
       app.innerHTML = `<nav class="teams"><div class="nav-row"><a href="./">&larr; Back to the tracker</a><span class="sep" aria-hidden="true"></span><a class="info" href="./#rules">Keeper rules</a></div></nav>${m.draftBoard ? draftView(m.draftBoard) : "<p class='muted'>No draft picks set up for next season yet.</p>"}`;
