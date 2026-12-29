@@ -792,8 +792,8 @@
         }
         // A traded-away pick and any keeper options that needed it share one row.
         const outTags = gone.map((c) => `<span class="dt-tag dt-out">own pick traded to ${esc(b.names[c.owner])}</span>`).join(" ");
-        if (noPick.length) lines.push(`<div class="dt-row dt-clash"><div class="dt-rd"><b>R${rd}</b></div><div class="dt-body">${outTags}${noPick.map(pl).join("")}<div class="dt-note">No R${rd} pick to keep ${noPick.length > 1 ? "these players" : "this player"} with; keeping would need an earlier pick.</div></div></div>`);
-        else if (gone.length && !mine.length) lines.push(`<div class="dt-row dt-gone"><div class="dt-rd"><b>R${rd}</b></div><div class="dt-body">${outTags}</div></div>`);
+        // No pick at all this round: red row, with any players who'd have needed it.
+        if (!mine.length && (noPick.length || gone.length)) lines.push(`<div class="dt-row dt-none"><div class="dt-rd"><b>R${rd}</b></div><div class="dt-body"><div class="dt-nopick">No pick this round</div>${outTags}${noPick.map(pl).join("")}${noPick.length ? `<div class="dt-note dt-note-x">No R${rd} pick to keep ${noPick.length > 1 ? "these players" : "this player"} with; keeping would need an earlier pick.</div>` : ""}</div></div>`);
         else if (gone.length) lines[lines.length - 1] = lines[lines.length - 1].replace('<div class="dt-body">', `<div class="dt-body">${outTags} `);
       }
       return `<div class="dt" data-team="${o.id}" hidden><div class="dt-stats"><span><b>${nPicks}</b> picks</span><span><b>${nKeep}</b> with keeper options</span><span class="dt-ok"><b>${nOpen}</b> draft picks</span>${nClash ? `<span class="dt-warn"><b>${nClash}</b> clash${nClash > 1 ? "es" : ""}</span>` : ""}</div>${lines.join("")}</div>`;
