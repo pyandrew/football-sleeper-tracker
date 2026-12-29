@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draft preview · League of Ordinary Gentlemen</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="../styles.css?v=100">
+</head>
+<body>
+<header>
+  <h1>League of Ordinary Gentlemen · Keeper Tracker</h1>
+  <div id="status">Loading…</div>
+</header>
+<main id="app"></main>
+<footer>Data comes live from Sleeper each time the page loads. Keeper costs follow the league rules in config.js.</footer>
+<script>window.DRAFT_PAGE = true;</script>
+<script src="../config.js?v=100"></script>
+<script src="../app.js?v=100"></script>
+<button id="to-top" type="button" aria-label="Back to top" title="Back to top">&uarr; Back to top</button>
+<script>
+  (function () {
+    var b = document.getElementById("to-top");
+    var onScroll = function () { b.classList.toggle("show", window.scrollY > 400); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    b.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
+  })();
+</script>
+</body>
+</html>

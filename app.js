@@ -5,7 +5,9 @@
   const app = document.getElementById("app");
   const statusEl = document.getElementById("status");
   // ?draft shows next season's draft board on its own page instead of the tracker.
-  const DRAFT_PAGE = /[?&]draft\b/.test(location.search);
+  // The draft preview lives at /draft/ (draft/index.html sets DRAFT_PAGE); the old ?draft link still works too.
+  const DRAFT_PAGE = !!window.DRAFT_PAGE || /[?&]draft\b/.test(location.search);
+  const HOME = window.DRAFT_PAGE ? "../" : "./";
   // Site version = the ?v= cache-bust number on this script tag, shown in the footer so a refresh is easy to confirm.
   const siteVersion = ((document.currentScript && /[?&]v=(\d+)/.exec(document.currentScript.src)) || [])[1];
   const footerEl = document.querySelector("footer");
@@ -812,9 +814,9 @@
   function render(m) {
     if (DRAFT_PAGE) {
       document.body.classList.add("draft-page");
-      document.title = `${m.draftBoard ? m.draftBoard.season + " " : ""}Draft preview · ${document.title}`;
+      document.title = `${m.draftBoard ? m.draftBoard.season + " " : ""}Draft preview · ${m.leagueName || "League"}`;
       const h1 = document.querySelector("header h1"); if (h1 && m.draftBoard) h1.textContent = `${m.leagueName || "League"} · ${m.draftBoard.season} Draft Preview`;
-      app.innerHTML = `<nav class="teams"><div class="nav-row"><a href="./">&larr; Back to the tracker</a><span class="sep" aria-hidden="true"></span><a class="info" href="./#rules">Keeper rules</a></div></nav>${m.draftBoard ? draftView(m.draftBoard) : "<p class='muted'>No draft picks set up for next season yet.</p>"}`;
+      app.innerHTML = `<nav class="teams"><div class="nav-row"><a href="${HOME}">&larr; Back to the tracker</a><span class="sep" aria-hidden="true"></span><a class="info" href="${HOME}#rules">Keeper rules</a></div></nav>${m.draftBoard ? draftView(m.draftBoard) : "<p class='muted'>No draft picks set up for next season yet.</p>"}`;
       statusEl.textContent = `Live from Sleeper · updated ${new Date().toLocaleString()}`;
       wireDraft();
       return;
@@ -902,7 +904,7 @@
         ${bump ? `<div data-pane="schedule" hidden>${scheduleView(m)}</div>` : ""}
       </section>
       <section id="moves"><div class="sec-head"><h2>Recent moves</h2>${hasOld ? '<label class="show-all"><input type="checkbox" id="moves-all"> Show full season</label>' : ""}</div><ul class="moves">${recent || "<li class='muted'>No moves yet.</li>"}</ul></section>
-      ${m.playoffs && C.pickSeasons.length ? `<a class="draft-banner" href="?draft"><span><b>${esc(C.pickSeasons[0])} draft preview</b> · every team's picks and keeper options</span><span aria-hidden="true">&rarr;</span></a>` : ""}
+      ${m.playoffs && C.pickSeasons.length ? `<a class="draft-banner" href="draft/"><span><b>${esc(C.pickSeasons[0])} draft preview</b> · every team's picks and keeper options</span><span aria-hidden="true">&rarr;</span></a>` : ""}
       ${teamSections}
       <section id="rules"><h2>Keeper rules</h2><p><a href="rules.html">Read the full league rules &rarr;</a></p><p class="sub">Keeper costs show the round needed for each consecutive keep. "—" means the player can't be kept that year. Collisions (two keepers in one round) and traded-away picks can push a keeper to an earlier round; this page shows the base cost only.</p><table><tbody>${rules}</tbody></table></section>`;
     statusEl.textContent = `Live from Sleeper · updated ${new Date().toLocaleString()}`;

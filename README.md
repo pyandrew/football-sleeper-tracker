@@ -12,7 +12,7 @@ A live dashboard for The League of Ordinary Gentlemen, a 10-team, half-PPR keepe
 - **What it loads on each visit:** the league settings, managers, rosters, draft results, traded picks, every week's transactions, and each scored week's matchups.
 - **Player list:** Sleeper's full NFL player list is about 5 MB, so a trimmed copy (name, position, NFL team, injury status) is saved in the browser for 1 hour.
 - **Hosting:** GitHub Pages serves the static files from `main`. A push goes live in about a minute.
-- **Cache busting:** the two script tags in `index.html` end in `?v=N`. Bump the number on any change to `app.js` or `config.js` so every browser loads the new version instead of an old saved one. The same number shows at the end of the page footer as "Site vN", so you can confirm a refresh picked up the latest version.
+- **Cache busting:** the stylesheet and two script tags in `index.html` and in `draft/index.html` end in `?v=N`. Bump the number in all six places on any change to `styles.css`, `app.js` or `config.js` so every browser loads the new version instead of an old saved one. The same number shows at the end of the page footer as "Site vN", so you can confirm a refresh picked up the latest version.
 
 ---
 
@@ -44,8 +44,8 @@ A red banner just above the standings. It scrolls with the page and isn't pinned
 
 A starter only counts while his game hasn't kicked off. Problems found after kickoff aren't shown, and neither are open roster spots. The banner hides when nothing needs fixing. Injury statuses come from Sleeper's player list, which each browser refreshes hourly, and bye weeks and kickoff status come from Sleeper's NFL schedule.
 
-### Draft preview page (`?draft`)
-Once the regular season is over, a blue **"{next season} draft preview"** banner sits above the team sections and links to `?draft`, which shows the draft preview on its own page (no standings, just a back link).
+### Draft preview page (`/draft/`)
+Once the regular season is over, a blue **"{next season} draft preview"** banner sits above the team sections and links to `draft/`, the draft preview's own page (no standings, just a back link). `draft/index.html` is a copy of the main page's shell that sets `DRAFT_PAGE` and loads the shared `styles.css`, `config.js` and `app.js` from the folder above. The old `?draft` link still works.
 - **Board:** a linear draft board, one column per team and one row per round (`rounds` in `config.js`). Until the real order is set it uses the reverse of the final standings, with picks 1-6 tagged "lottery" and 7-10 "playoffs". A traded-away pick shows "→ traded to new owner" at the top of the box. The box is only striped when the team has no pick at all in that round; if it got another pick back, the box stays green (or gold with keeper options). Each column only shows that team's own players. Extra picks a team got from another team in that round show as extra green "Draft pick · 4.06 · from Jason" cards in the team's own slot.
 - **Draft picks:** picks with no keeper option are green and say "Draft pick".
 - **Keeper options:** every player who can be kept is placed on his team's pick in the round his first keep would cost (next season's column in the team tables), with his position in the site's position colours. Nothing is bumped: if several players cost the same round they all show in that slot with an orange border (a clash: only one can be kept there). Undrafted pickups all cost an 8th, so the 8th round is deliberately huge. Players whose round was traded away show in red in their team's own slot for that round (now owned by someone else).
