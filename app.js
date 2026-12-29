@@ -545,7 +545,7 @@
     return `<div class="sched-all">${all}</div>${one}`;
   }
   // Schedule controls live in the Standings header row (shown only on the Schedule tab), so switching tabs doesn't shift the table.
-  const scheduleControls = (m) => `<div class="sched-bar" id="sched-bar" hidden><label>Team <select id="sched-team"><option value="">All teams (board)</option>${m.teams.map((t) => `<option value="${t.id}">${esc(t.person)}</option>`).join("")}</select></label><label class="show-all" id="sched-rem-wrap" hidden><input type="checkbox" id="sched-rem" checked> Remaining games only</label></div>`;
+  const scheduleControls = (m) => `<div class="sched-bar" id="sched-bar" hidden><label>Team <select id="sched-team"><option value="">All teams</option>${m.teams.map((t) => `<option value="${t.id}">${esc(t.person)}</option>`).join("")}</select></label><label class="show-all" id="sched-rem-wrap" hidden><input type="checkbox" id="sched-rem" checked> Remaining games only</label></div>`;
 
   // Playoffs: winners bracket only. Scores appear once a playoff week is final; live scoring stays in Sleeper.
   function championBanner(b) {
@@ -801,7 +801,7 @@
     const teamViews = b.order.map(teamView).join("");
     // "My draft" picker: highlights one team's picks and keeper options and sums them up.
     const opts = b.order.map((o) => `<option value="${o.id}">${esc(o.name)}</option>`).join("");
-    return `<section id="draft"><div class="sec-head"><h2>${esc(b.season)} draft board</h2><label class="db-pick">Team <select id="db-team"><option value="">All teams (board)</option>${opts}</select></label></div>
+    return `<section id="draft"><div class="sec-head"><h2>${esc(b.season)} draft board</h2><label class="db-pick">Team <select id="db-team"><option value="">All teams</option>${opts}</select></label></div>
       <p class="db-mobile">For the best viewing experience, use a desktop browser.</p>
 
       <p class="db-warn">Projected. Order is the reverse of the final standings for now: the lottery sets picks 1–6 and the playoffs set 7–10. Every keeper option is shown on the pick it would use. Slots with more than one option (orange border) are a clash: only one can be kept there, and the other would need an earlier pick.</p>
