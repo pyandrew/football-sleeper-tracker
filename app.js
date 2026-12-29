@@ -632,6 +632,12 @@
 
   // Draft board team picker: fades everyone else's picks and sums up the chosen team's draft.
   function wireDraft() {
+    // Hovering a pick lights up that team's whole column, header included.
+    const tblH = document.querySelector("table.db");
+    if (tblH) {
+      tblH.addEventListener("mouseover", (e) => { const td = e.target.closest("[data-s]"); const s = td && td.dataset.s; tblH.querySelectorAll(".db-hl").forEach((x) => x.classList.remove("db-hl")); if (s) tblH.querySelectorAll(`[data-s="${s}"]`).forEach((x) => x.classList.add("db-hl")); });
+      tblH.addEventListener("mouseleave", () => tblH.querySelectorAll(".db-hl").forEach((x) => x.classList.remove("db-hl")));
+    }
     const dbSel = document.getElementById("db-team");
     if (dbSel) dbSel.addEventListener("change", () => {
       const v = dbSel.value, tbl = document.querySelector("table.db"), sum = document.getElementById("db-sum");
@@ -642,7 +648,7 @@
       const kp = mine.filter((td) => td.classList.contains("db-kp")).length, clash = mine.filter((td) => td.classList.contains("db-clash")).length;
       const first = mine.find((td) => !td.classList.contains("db-kp"));
       sum.hidden = false;
-      sum.textContent = `${dbSel.selectedOptions[0].text}: ${mine.length} picks, ${kp} filled by keeper options, ${mine.length - kp} open${first ? ` (first open pick ${first.querySelector(".db-v").textContent.split(" ")[0]})` : ""}${clash ? `, ${clash} clash${clash > 1 ? "es" : ""}` : ""}.`;
+      sum.textContent = `${dbSel.selectedOptions[0].text}: ${mine.length} picks, ${kp} filled by keeper options, ${mine.length - kp} open${first ? ` (first open pick ${first.querySelector(".db-pos").textContent})` : ""}${clash ? `, ${clash} clash${clash > 1 ? "es" : ""}` : ""}.`;
     });
   }
 
@@ -727,16 +733,17 @@
 
   function draftView(b) {
     const n = b.order.length;
-    const head = b.order.map((o, i) => `<th><span class="db-pk">${i + 1}</span>${esc(o.name)}${o.lottery ? '<span class="db-lot">lottery</span>' : '<span class="db-po">playoffs</span>'}</th>`).join("");
+    const head = b.order.map((o, i) => `<th data-s="${i + 1}"><span class="db-pk">${i + 1}</span>${esc(o.name)}${o.lottery ? '<span class="db-lot">lottery</span>' : '<span class="db-po">playoffs</span>'}</th>`).join("");
     let rows = "";
     for (let rd = 1; rd <= C.rounds; rd++) {
       rows += `<tr><td class="db-rd">R${rd}</td>`;
       for (let s = 1; s <= n; s++) {
         const c = b.cells[`${rd},${s}`];
         const pos = `${rd}.${String(s).padStart(2, "0")}`;
-        const via = c.owner !== c.orig ? ` · via ${esc(b.names[c.orig])}` : "";
-        if (c.keepers) rows += `<td data-o="${c.owner}" class="db-c db-kp${c.owner !== c.orig ? " db-tr" : ""}${c.keepers.length > 1 ? " db-clash" : ""}"><span class="db-v">${esc(b.names[c.owner])}${via}</span>${(() => { const kc = (k) => `<span class="db-k"><span class="db-o">${esc(k.name)}</span><span class="db-kr">R${k.cost}</span></span>`; const ks = c.keepers; return ks.length > 3 ? ks.slice(0, 3).map(kc).join("") + `<details class="db-more"><summary>+${ks.length - 3} more</summary>${ks.slice(3).map(kc).join("")}</details>` : ks.map(kc).join(""); })()}</td>`;
-        else rows += `<td data-o="${c.owner}" class="db-c${c.owner !== c.orig ? " db-tr" : ""}"><span class="db-o">${esc(b.names[c.owner])}</span><span class="db-v">${pos}${via}</span></td>`;
+        // The team is in the column header, so a cell only names an owner when the pick was traded.
+        const via = c.owner !== c.orig ? `${esc(b.names[c.owner])} · via ${esc(b.names[c.orig])}` : "";
+        if (c.keepers) rows += `<td data-o="${c.owner}" data-s="${s}" class="db-c db-kp${c.owner !== c.orig ? " db-tr" : ""}${c.keepers.length > 1 ? " db-clash" : ""}">${via ? `<span class="db-v">${via}</span>` : ""}${(() => { const kc = (k) => `<span class="db-k"><span class="db-o">${esc(k.name)}</span><span class="db-kr">R${k.cost}</span></span>`; const ks = c.keepers; return ks.length > 3 ? ks.slice(0, 3).map(kc).join("") + `<details class="db-more"><summary>+${ks.length - 3} more</summary>${ks.slice(3).map(kc).join("")}</details>` : ks.map(kc).join(""); })()}</td>`;
+        else rows += `<td data-o="${c.owner}" data-s="${s}" class="db-c${c.owner !== c.orig ? " db-tr" : ""}"><span class="db-o db-pos">${pos}</span>${via ? `<span class="db-v">${via}</span>` : ""}</td>`;
       }
       rows += "</tr>";
     }
@@ -746,7 +753,7 @@
     return `<section id="draft"><div class="sec-head"><h2>${esc(b.season)} draft board</h2><label class="db-pick">Team <select id="db-team"><option value="">All teams</option>${opts}</select></label></div>
       <p class="db-sum" id="db-sum" hidden></p>
       <p class="db-warn">Projected. Order is the reverse of the final standings for now: the lottery sets picks 1–6 and the playoffs set 7–10. Every keeper option is shown on the pick it would use. Slots with more than one option (orange border) are a clash: only one can be kept there, and the other would need an earlier pick.</p>
-      <div class="scroll"><table class="db"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="scroll db-wrap"><table class="db"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
       <div class="db-legend"><span><i class="db-sw db-sw-k"></i>Keeper option</span><span><i class="db-sw db-sw-t"></i>Traded pick (new owner, via original team)</span><span><i class="db-sw"></i>Open pick</span></div>
       ${un ? `<p class="db-warn">No pick in their round (traded away) for these keeper options:</p><ul class="db-un">${un}</ul>` : ""}</section>`;
   }
