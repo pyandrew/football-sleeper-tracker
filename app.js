@@ -742,7 +742,7 @@
         const pos = `${rd}.${String(s).padStart(2, "0")}`;
         // The team is in the column header, so a cell only names an owner when the pick was traded.
         const via = c.owner !== c.orig ? `${esc(b.names[c.owner])} · via ${esc(b.names[c.orig])}` : "";
-        if (c.keepers) rows += `<td data-o="${c.owner}" data-s="${s}" class="db-c db-kp${c.owner !== c.orig ? " db-tr" : ""}${c.keepers.length > 1 ? " db-clash" : ""}">${via ? `<span class="db-v">${via}</span>` : ""}${(() => { const kc = (k) => `<span class="db-k"><span class="db-o">${esc(k.name)}</span><span class="db-kr">R${k.cost}</span></span>`; const ks = c.keepers; return ks.length > 3 ? ks.slice(0, 3).map(kc).join("") + `<details class="db-more"><summary>+${ks.length - 3} more</summary>${ks.slice(3).map(kc).join("")}</details>` : ks.map(kc).join(""); })()}</td>`;
+        if (c.keepers) rows += `<td data-o="${c.owner}" data-s="${s}" class="db-c db-kp${c.owner !== c.orig ? " db-tr" : ""}${c.keepers.length > 1 ? " db-clash" : ""}">${via ? `<span class="db-v">${via}</span>` : ""}${(() => { const kc = (k) => `<span class="db-k"><span class="db-o">${esc(k.name)}</span><span class="db-kr">R${k.cost}</span></span>`; const ks = c.keepers; return ks.map(kc).join(""); })()}</td>`;
         else rows += `<td data-o="${c.owner}" data-s="${s}" class="db-c${c.owner !== c.orig ? " db-tr" : ""}"><span class="db-o db-pos">${pos}</span>${via ? `<span class="db-v">${via}</span>` : ""}</td>`;
       }
       rows += "</tr>";
