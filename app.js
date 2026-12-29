@@ -751,7 +751,7 @@
         // The team is in the column header, so a cell only names an owner when the pick was traded.
         // A column is the original team's slot: if that pick was traded, the cell says so (striped, "→ new owner");
         // anything in it below that line belongs to the new owner.
-        const via = c.owner !== c.orig ? `<span class="db-out">→ ${esc(b.names[c.owner])}</span>` : "";
+        const via = c.owner !== c.orig ? `<span class="db-out">→ traded to ${esc(b.names[c.owner])}</span>` : "";
         // Extra picks this column's team got from other teams in the same round, as their own cards.
         const colTeam = c.orig;
         const extraCards = b.order.map((q, qi) => ({ cell: b.cells[`${rd},${qi + 1}`], slot: qi + 1 })).filter((x) => x.cell.owner === colTeam && x.cell.orig !== colTeam)
