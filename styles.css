@@ -143,6 +143,7 @@
   .dt-row.dt-open { background:#14221a; border-color:#2f5a3f; }
   .dt-new { color:#4ade80; font-weight:600; font-size:13px; }
   .dt-stats .dt-ok, .dt-stats .dt-ok b { color:#4ade80; }
+  .dt-stats .dt-bad, .dt-stats .dt-bad b { color:#f87171; }
   .db-xp { display:block; margin-top:4px; padding:3px 5px; border-radius:4px; border:1px solid #2f5a3f; background:#14221a; color:#4ade80; font-size:11px; font-weight:600; }
   .db-xp.db-xp1 { margin-top:0; }
   .db-xp span { display:block; color:#8fbf9f; font-weight:400; font-size:10px; }

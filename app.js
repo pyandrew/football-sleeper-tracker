@@ -770,7 +770,7 @@
     // Team view: one team's draft round by round, with what each keeper option costs and where every pick went.
     const teamView = (o) => {
       const lines = [];
-      let nPicks = 0, nKeep = 0, nClash = 0, nOpen = 0;
+      let nPicks = 0, nKeep = 0, nClash = 0, nOpen = 0, nNone = 0;
       for (let rd = 1; rd <= C.rounds; rd++) {
         const mine = [], gone = [];
         for (let sl = 1; sl <= n; sl++) {
@@ -794,10 +794,11 @@
         // A traded-away pick and any keeper options that needed it share one row.
         const outTags = gone.map((c) => `<span class="dt-tag dt-out">own pick traded to ${esc(b.names[c.owner])}</span>`).join(" ");
         // No pick at all this round: red row, with any players who'd have needed it.
+        if (!mine.length) nNone++;
         if (!mine.length && (noPick.length || gone.length)) lines.push(`<div class="dt-row dt-none"><div class="dt-rd"><b>R${rd}</b></div><div class="dt-body"><div class="dt-nopick">No pick this round</div>${outTags}${noPick.map(pl).join("")}${noPick.length ? `<div class="dt-note dt-note-x">No R${rd} pick to keep ${noPick.length > 1 ? "these players" : "this player"} with; keeping would need an earlier pick.</div>` : ""}</div></div>`);
         else if (gone.length) lines[lines.length - 1] = lines[lines.length - 1].replace('<div class="dt-body">', `<div class="dt-body">${outTags} `);
       }
-      return `<div class="dt" data-team="${o.id}" hidden><div class="dt-stats"><span><b>${nPicks}</b> picks</span><span><b>${nKeep}</b> with keeper options</span><span class="dt-ok"><b>${nOpen}</b> draft picks</span>${nClash ? `<span class="dt-warn"><b>${nClash}</b> clash${nClash > 1 ? "es" : ""}</span>` : ""}</div>${lines.join("")}</div>`;
+      return `<div class="dt" data-team="${o.id}" hidden><div class="dt-stats"><span><b>${nPicks}</b> picks</span><span><b>${nKeep}</b> with keeper options</span><span class="dt-ok"><b>${nOpen}</b> draft picks</span>${nClash ? `<span class="dt-warn"><b>${nClash}</b> clash${nClash > 1 ? "es" : ""}</span>` : ""}${nNone ? `<span class="dt-bad"><b>${nNone}</b> round${nNone > 1 ? "s" : ""} with no pick</span>` : ""}</div>${lines.join("")}</div>`;
     };
     const teamViews = b.order.map(teamView).join("");
     // "My draft" picker: highlights one team's picks and keeper options and sums them up.
