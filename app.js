@@ -761,6 +761,7 @@
     // "My draft" picker: highlights one team's picks and keeper options and sums them up.
     const opts = b.order.map((o) => `<option value="${o.id}">${esc(o.name)}</option>`).join("");
     return `<section id="draft"><div class="sec-head"><h2>${esc(b.season)} draft board</h2><label class="db-pick">Team <select id="db-team"><option value="">All teams</option>${opts}</select></label></div>
+      <p class="db-mobile">For the best viewing experience, use a desktop browser.</p>
       <p class="db-sum" id="db-sum" hidden></p>
       <p class="db-warn">Projected. Order is the reverse of the final standings for now: the lottery sets picks 1–6 and the playoffs set 7–10. Every keeper option is shown on the pick it would use. Slots with more than one option (orange border) are a clash: only one can be kept there, and the other would need an earlier pick.</p>
       <div class="scroll db-wrap"><table class="db"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
