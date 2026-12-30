@@ -807,6 +807,7 @@
       <p class="db-mobile">For the best viewing experience, use a desktop browser.</p>
 
       <p class="db-warn">Projected. Order is the reverse of the final standings for now: the lottery sets picks 1–6 and the playoffs set 7–10. Every keeper option is shown on the pick it would use. Slots with more than one option (orange border) are a clash: only one can be kept there, and the other would need an earlier pick.</p>
+      <p class="db-info">The draft runs <b>${C.rounds} rounds</b>, one pick per round plus any extra picks you've traded for. If trades leave you with fewer than ${C.rounds} picks, your roster won't be full when the draft ends: grab the open spots from free agency once it wraps up.</p>
       ${teamViews}
       <div class="db-board"><div class="scroll db-wrap"><table class="db"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
       <div class="db-legend"><span><i class="db-sw db-sw-k"></i>Keeper option</span><span><i class="db-sw db-sw-t"></i>Pick traded away (→ who has it now)</span><span><i class="db-sw db-sw-o"></i>Draft pick (no keeper option)</span><span><i class="db-sw db-sw-x"></i>Keeper option with no pick left in that round (traded away)</span></div>

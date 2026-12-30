@@ -197,6 +197,8 @@
   body.draft-page table.db col.db-rdcol, body.draft-page table.db th:first-child { width:34px; }
   table.db .db-k { min-width:0; }
   table.db .db-k .db-o { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+  .db-info { font-size:12.5px; color:var(--ink); background:var(--head); border:1px solid var(--line); border-radius:8px; padding:6px 10px; margin:0 0 10px; }
+  .db-info b { color:var(--ink); }
   .db-mobile { display:none; font-size:12.5px; color:#59a7ff; background:#16202b; border:1px solid #3a5a7a; border-radius:8px; padding:6px 10px; margin:0 0 10px; }
   @media (max-width: 900px) { .db-mobile { display:block; } }
   /* Team view */
