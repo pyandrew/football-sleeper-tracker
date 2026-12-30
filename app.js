@@ -916,6 +916,9 @@
     if (consBox) consBox.addEventListener("change", () => { document.getElementById("pm-cons").hidden = !consBox.checked; });
     const allBox = document.getElementById("moves-all");
     if (allBox) allBox.addEventListener("change", () => document.querySelector("ul.moves").classList.toggle("full", allBox.checked));
+    // The page is built after the data loads, so a link like ../#rules (from the draft page) arrives before the
+    // section exists; jump to it once it's there.
+    if (location.hash.length > 1) { const el = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (el) el.scrollIntoView(); }
   }
 
   load().then((d) => render(build(d))).catch((e) => {
