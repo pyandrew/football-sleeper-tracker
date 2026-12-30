@@ -177,7 +177,7 @@
   @media (max-width: 1100px) { .db-wrap { overflow-x:auto; } }
   /* Sticky header: the shadow fills the 4px gaps between header cells (and just below them) so picks scrolling
      underneath don't show through, and the band highlight sits behind it. */
-  table.db thead th { position:sticky; top:0; z-index:3; background:var(--card); box-shadow:0 0 0 4px var(--card), 0 6px 0 var(--card); }
+  table.db thead th { position:sticky; top:0; z-index:3; background:var(--card); box-shadow:0 -4px 0 4px var(--card); }
   /* Round labels stay put when the board scrolls sideways; the solid edge keeps picks sliding under them tidy. */
   table.db td.db-rd { position:sticky; left:0; z-index:2; background:var(--card); box-shadow:4px 0 0 var(--card), 5px 0 0 var(--line); }
   table.db thead th:first-child { left:0; z-index:4; }
