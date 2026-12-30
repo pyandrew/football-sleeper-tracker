@@ -18,6 +18,8 @@
     if (!r.ok) throw new Error(`${r.status} loading ${url}`);
     return r.json();
   };
+  // Link-friendly name for a manager ("Andrew R" -> "andrew-r"), used for #anchors on both pages.
+  const slug = (name) => String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const ordinal = (n) => { const s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
 
@@ -529,7 +531,7 @@
     const NEXT = 5;
     const weeksLeft = withLeft.length ? `${withLeft[0].upcoming[0].week}–${withLeft[0].upcoming[withLeft[0].upcoming.length - 1].week}` : "";
     const all = withLeft.length
-      ? `<div class="scroll"><table class="sched"><thead><tr><th class="num">#</th><th>Manager</th>${showS ? '<th class="num">Opp Season Avg<sup class="fn">1</sup></th>' : ""}${showF ? '<th class="num">Opp 4 Week Avg<sup class="fn">2</sup></th>' : ""}<th>${withLeft.some((t) => t.upcoming.length > NEXT) ? "Next opponents" : "Remaining opponents"}</th></tr></thead><tbody>${withLeft.map((t) => { const i = m.teams.indexOf(t); return `<tr${i === m.playoffTeams - 1 ? ' class="cut"' : ""}><td class="num">${i + 1}</td><td><a href="#team-${t.id}">${esc(t.person)}</a>${formOn(t)} <span class="sub">${rec(t)}</span></td>${showS ? `<td class="num">${f1(t.sosSeason)}${tier(rS[t.id])}</td>` : ""}${showF ? `<td class="num">${f1(t.sosLast4)}${tier(rF[t.id])}</td>` : ""}<td>${t.upcoming.slice(0, NEXT).map((u) => `${esc(u.opp.person)}${formOn(u.opp)}`).join(", ")}${t.upcoming.length > NEXT ? ` <span class="sub">+${t.upcoming.length - NEXT} more</span>` : ""}</td></tr>`; }).join("")}</tbody></table></div>
+      ? `<div class="scroll"><table class="sched"><thead><tr><th class="num">#</th><th>Manager</th>${showS ? '<th class="num">Opp Season Avg<sup class="fn">1</sup></th>' : ""}${showF ? '<th class="num">Opp 4 Week Avg<sup class="fn">2</sup></th>' : ""}<th>${withLeft.some((t) => t.upcoming.length > NEXT) ? "Next opponents" : "Remaining opponents"}</th></tr></thead><tbody>${withLeft.map((t) => { const i = m.teams.indexOf(t); return `<tr${i === m.playoffTeams - 1 ? ' class="cut"' : ""}><td class="num">${i + 1}</td><td><a href="#${slug(t.person)}">${esc(t.person)}</a>${formOn(t)} <span class="sub">${rec(t)}</span></td>${showS ? `<td class="num">${f1(t.sosSeason)}${tier(rS[t.id])}</td>` : ""}${showF ? `<td class="num">${f1(t.sosLast4)}${tier(rF[t.id])}</td>` : ""}<td>${t.upcoming.slice(0, NEXT).map((u) => `${esc(u.opp.person)}${formOn(u.opp)}`).join(", ")}${t.upcoming.length > NEXT ? ` <span class="sub">+${t.upcoming.length - NEXT} more</span>` : ""}</td></tr>`; }).join("")}</tbody></table></div>
         ${showS ? `<ol class="footnotes">
           <li value="1"><b>Opp Season Avg:</b> the average points per game your remaining opponents have scored this season, against everyone. Not the same as points against, which is what past opponents scored against you.</li>
           ${showF ? '<li value="2"><b>Opp 4 Week Avg:</b> the same, using only their last 4 games, to show who is hot or cold heading into your matchup.</li>' : ""}
@@ -817,7 +819,7 @@
     };
     const teamViews = b.order.map(teamView).join("");
     // "My draft" picker: highlights one team's picks and keeper options and sums them up.
-    const opts = b.order.slice().sort((x, y) => x.name.localeCompare(y.name)).map((o) => `<option value="${o.id}" data-slug="${esc(o.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"))}">${esc(o.name)}</option>`).join("");
+    const opts = b.order.slice().sort((x, y) => x.name.localeCompare(y.name)).map((o) => `<option value="${o.id}" data-slug="${esc(slug(o.name))}">${esc(o.name)}</option>`).join("");
     return `<section id="draft"><div class="sec-head"><h2>${esc(b.season)} draft board</h2><label class="db-pick">Team <select id="db-team"><option value="">All teams</option>${opts}</select></label></div>
       <p class="db-mobile">For the best viewing experience, use a desktop browser.</p>
 
@@ -842,7 +844,7 @@
     // Each cell shows the keeper round plus which keep it would be (small). priorKeeps stays 0 until
     // past seasons' keeper picks are read in (next season), so this year keep # = column order.
     const costCell = (c, i, r) => (c ? `<td class="num">${ordinal(c)}<span class="keep-n">${ordinal(i + 1 + (r.priorKeeps || 0))}</span></td>` : `<td class="num muted">—</td>`);
-    const nav = m.teams.map((t) => `<a href="#team-${t.id}">${esc(t.person)}</a>`).join("");
+    const nav = m.teams.map((t) => `<a href="#${slug(t.person)}">${esc(t.person)}</a>`).join("");
     const f1 = (n) => (n == null ? "—" : n.toFixed(1));
     const signed = (n) => (n == null ? "—" : `<span class="${n > 0.05 ? "up" : n < -0.05 ? "down" : ""}">${n > 0.05 ? "+" : ""}${n.toFixed(1)}</span>`);
     // Rank labels: bench pts high-to-low, pts left on bench low-to-high (1st = best lineup calls).
@@ -850,7 +852,7 @@
     const played = m.teams.filter((t) => t.g);
     const benchVals = played.map((t) => t.bench), pfVals = played.map((t) => t.pf), leftVals = played.map((t) => t.left);
     const withRank = (v, vals, hi) => { const r = rankOf(vals, v, hi); return `${f1(v)}<span class="rk${r === 1 ? " top" : ""}">${ordinal(r)}</span>`; };
-    const mgrCell = (t, link = true) => `<td class="c-mgr"><span class="mk mk-${{ "*": "s", X: "x", E: "e" }[t.mark] || "n"}">${t.mark}</span>${link ? `<a href="#team-${t.id}">${esc(t.person)}</a>` : esc(t.person)}${t.form === "hot" ? ' <span title="Hot: last 4 weeks 10+ pts above season average">🔥</span>' : t.form === "cold" ? ' <span title="Cold: last 4 weeks 10+ pts below season average">🥶</span>' : ""}</td>`;
+    const mgrCell = (t, link = true) => `<td class="c-mgr"><span class="mk mk-${{ "*": "s", X: "x", E: "e" }[t.mark] || "n"}">${t.mark}</span>${link ? `<a href="#${slug(t.person)}">${esc(t.person)}</a>` : esc(t.person)}${t.form === "hot" ? ' <span title="Hot: last 4 weeks 10+ pts above season average">🔥</span>' : t.form === "cold" ? ' <span title="Cold: last 4 weeks 10+ pts below season average">🥶</span>' : ""}</td>`;
     const recCell = (t) => `<td class="num">${t.w}-${t.l}${t.t ? "-" + t.t : ""}</td>`;
     const standings = m.teams.map((t, i) => `<tr${i === m.playoffTeams - 1 ? ' class="cut"' : ""}><td class="num c-rank">${i + 1}</td>${mgrCell(t)}<td class="c-team">${t.noName ? `<span class="noname" tabindex="0" title="Booo, set a team name">${esc(t.team)}</span>` : esc(t.team)}</td>${recCell(t)}${m.showME ? `<td class="num">${t.me.n <= 0 ? '<span class="muted">—</span>' : t.me.kind === "magic" ? `<span class="me-m">${t.me.n}</span>` : `<span class="me-e">${t.me.n}</span>`}</td>` : ""}<td class="num">${signed(t.g ? t.pf - t.pa : null)}</td><td class="num">${signed(t.g ? t.w + t.t / 2 - t.expW : null)}</td></tr>`).join("");
     // Points tab: points for (with the gap to the team above on the same record, since points for breaks ties),
@@ -872,7 +874,7 @@
       return `<div class="pos-sum">${parts}<span class="total">${rows.length} players</span></div>`;
     };
     const teamSections = m.teams.map((t) => `
-      <section class="team" id="team-${t.id}">
+      <section class="team" id="${slug(t.person)}" data-rid="${t.id}">
         <h2>${esc(t.person)} <span class="sub">${esc(t.team)} · ${t.w}-${t.l}${t.t ? "-" + t.t : ""} · @${esc(t.user)}</span>${t.curDraftBadge ? ` <span class="draft-badge cur">${esc(t.curDraftBadge)}</span>` : ""}${t.draftBadge ? ` <span class="draft-badge${t.draftBadge.exact ? " exact" : ""}">${esc(t.draftBadge.text)}</span>` : ""}</h2>
         <div class="scroll"><table>
           <thead><tr><th>Player</th><th>Pos</th><th>How acquired</th><th class="num">Drafted</th>${C.keeperSeasons.map((s, i) => `<th class="num">${s}</th>`).join("")}</tr></thead>
@@ -933,7 +935,13 @@
     if (allBox) allBox.addEventListener("change", () => document.querySelector("ul.moves").classList.toggle("full", allBox.checked));
     // The page is built after the data loads, so a link like ../#rules (from the draft page) arrives before the
     // section exists; jump to it once it's there.
-    if (location.hash.length > 1) { const el = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (el) el.scrollIntoView(); }
+    if (location.hash.length > 1) {
+      const h = decodeURIComponent(location.hash.slice(1));
+      // Old links used #team-<roster id>; send them to the team's new #name anchor.
+      const old = /^team-(\d+)$/.exec(h);
+      const el = old ? document.querySelector(`section.team[data-rid="${old[1]}"]`) : document.getElementById(h);
+      if (el) el.scrollIntoView();
+    }
   }
 
   load().then((d) => render(build(d))).catch((e) => {
