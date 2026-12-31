@@ -19,6 +19,8 @@
     return r.json();
   };
   // Link-friendly name for a manager ("Andrew R" -> "andrew-r"), used for #anchors on both pages.
+  // A team's record as "W-L" (or "W-L-T" when there are ties).
+  const recStr = (t) => `${t.w}-${t.l}${t.t ? "-" + t.t : ""}`;
   const slug = (name) => String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const ordinal = (n) => { const s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
@@ -336,22 +338,21 @@
         return rid ? { rid, name: rid2person[rid], seed: seed[rid], score: final ? pts(round, rid) : null, won: b.w === rid } : { label };
       };
       const toGames = (br, kind) => (br || []).map((b) => ({ m: b.m, r: b.r, p: b.p, week: pStartW + b.r - 1, a: side(b, "t1", b.r, kind), b: side(b, "t2", b.r, kind), w: b.w, l: b.l }));
+      // Winner and loser of a game from its final scores (null until both are in, or on a tie).
+      const setResult = (g, w) => {
+        g.w = w; g.l = w ? (w === g.a.rid ? g.b.rid : g.a.rid) : null;
+        if (g.a.rid) g.a.won = w === g.a.rid;
+        if (g.b.rid) g.b.won = w === g.b.rid;
+      };
+      const scoreWinner = (g) => (g.a.rid && g.b.rid && g.a.score != null && g.b.score != null && g.a.score !== g.b.score ? (g.a.score > g.b.score ? g.a.rid : g.b.rid) : null);
       const games = toGames(d.bracket, "semifinal");
       // Sleeper can take a while to fill in the bracket's winners after the week is scored, so fall back to the scores.
-      games.forEach((g) => {
-        if (g.w || !g.a.rid || !g.b.rid || g.a.score == null || g.b.score == null || g.a.score === g.b.score) return;
-        g.w = g.a.score > g.b.score ? g.a.rid : g.b.rid;
-        g.a.won = g.w === g.a.rid; g.b.won = g.w === g.b.rid;
-      });
+      games.forEach((g) => { if (!g.w) setResult(g, scoreWinner(g)); });
       const consGames = toGames(d.consolation, "consolation").map((g) => ({ ...g, cons: true }));
-      // Toilet bowl: Sleeper's w/l in the losers bracket can mean "advances" rather than "won", so mark
-      // the matchup winner from the scores instead.
-      if (C.toiletBowl) consGames.forEach((g) => {
-        const done = g.a.rid && g.b.rid && g.a.score != null && g.b.score != null && g.a.score !== g.b.score;
-        g.w = done ? (g.a.score > g.b.score ? g.a.rid : g.b.rid) : null;
-        if (g.a.rid) g.a.won = g.w === g.a.rid;
-        if (g.b.rid) g.b.won = g.w === g.b.rid;
-      });
+      // Toilet bowl: Sleeper's w/l in the losers bracket can mean "advances" rather than "won", so always use the scores.
+      if (C.toiletBowl) consGames.forEach((g) => setResult(g, scoreWinner(g)));
+      // Week-16 toilet-bowl losers: they play each other for last place in week 17.
+      const r1Losers = new Set(consGames.filter((g) => g.r === 1 && g.l).map((g) => g.l));
       const champ = games.find((g) => g.p === 1), third = games.find((g) => g.p === 3);
       const draft = { 10: champ && champ.w ? rid2person[champ.w] : null, 9: champ && champ.l ? rid2person[champ.l] : null, 7: third && third.w ? rid2person[third.w] : null, 8: third && third.l ? rid2person[third.l] : null };
       if (champ && champ.w) { draftSlot[champ.w] = [10, "Champion 👑"]; draftSlot[champ.l] = [9, "Runner-up"]; }
@@ -364,21 +365,20 @@
       if (champ && champ.w) {
         const w = champ.a.rid === champ.w ? champ.a : champ.b, l = champ.a.rid === champ.w ? champ.b : champ.a;
         const t = teams.find((x) => x.id === champ.w) || {};
-        banner = { season: d.league.season, name: w.name, team: t.team || "", noName: !!t.noName, opp: l.name, ws: w.score, ls: l.score, rec: `${t.w}-${t.l}${t.t ? "-" + t.t : ""}`, seed: w.seed };
+        banner = { season: d.league.season, name: w.name, team: t.team || "", noName: !!t.noName, opp: l.name, ws: w.score, ls: l.score, rec: recStr(t), seed: w.seed };
       }
       // Last-place banner: the loser of the toilet-bowl game between the two round-1 losers. Worked out from
       // the scores, so it doesn't depend on how Sleeper labels "winner" in the losers bracket.
       let poo = null;
-      const lose = (g) => (g.a.score != null && g.b.score != null && g.a.rid && g.b.rid ? (g.a.score < g.b.score ? g.a : g.b) : null);
-      const r1Losers = new Set(consGames.filter((g) => g.r === 1).map(lose).filter(Boolean).map((x) => x.rid));
       const pooGame = r1Losers.size === 2 && consGames.find((g) => g.r === 2 && r1Losers.has(g.a.rid) && r1Losers.has(g.b.rid));
-      const pooLoser = pooGame && lose(pooGame);
+      const pooW = pooGame && scoreWinner(pooGame);
+      const pooLoser = pooW && (pooGame.a.rid === pooW ? pooGame.b : pooGame.a);
       if (pooLoser) {
         const other = pooGame.a === pooLoser ? pooGame.b : pooGame.a;
         const t = teams.find((x) => x.id === pooLoser.rid) || {};
-        poo = { season: d.league.season, name: pooLoser.name, opp: other.name, ls: pooLoser.score, ws: other.score, rec: `${t.w}-${t.l}${t.t ? "-" + t.t : ""}` };
+        poo = { season: d.league.season, name: pooLoser.name, opp: other.name, ls: pooLoser.score, ws: other.score, rec: recStr(t) };
       }
-      playoffs = { games, consGames, idle, banner, poo, champion: champ && champ.w ? rid2person[champ.w] : null, draft, curRound: pRound };
+      playoffs = { games, consGames, idle, banner, poo, r1Losers, champion: champ && champ.w ? rid2person[champ.w] : null, draft, curRound: pRound };
     }
     // Next season's draft position badge: playoff teams get picks 7-10 (exact once the final is played),
     // everyone else is in the lottery for picks 1-6. Follows the playoff marks until the regular season ends.
@@ -510,7 +510,7 @@
         const score = r.pts != null ? `${t.person} ${r.pts.toFixed(1)} – ${r.oppPts.toFixed(1)} ${r.opp}` : tip;
         return `<td class="res-cell" style="background:${bg};color:${fg}" data-tip="${esc(tip)}" title="${esc(score)}">${tie ? "T" : won ? "W" : "L"}</td>`;
       }).join("");
-      return `<tr><td class="res-name">${esc(t.person)}</td>${cells}<td class="res-rec">${t.w}-${t.l}${t.t ? "-" + t.t : ""}</td></tr>`;
+      return `<tr><td class="res-name">${esc(t.person)}</td>${cells}<td class="res-rec">${recStr(t)}</td></tr>`;
     }).join("");
     return `<div class="scroll"><table class="results">${head}${rows}</table></div><p class="note res-tip">Hover a square for the opponent and margin.</p>
       <div class="res-legend"><span><i style="background:#14532d"></i>Close win</span><span><i style="background:#22c55e"></i>Blowout win</span><span><i style="background:#7f1d1d"></i>Close loss</span><span><i style="background:#ef4444"></i>Blowout loss</span></div>`;
@@ -524,14 +524,12 @@
     const tier = (r) => (!r ? "" : r <= 3 ? '<span class="chip chip-hard">Hard</span>' : r > n - 3 ? '<span class="chip chip-easy">Easy</span>' : '<span class="chip chip-avg">Avg</span>');
     const form = (o) => (o.seasonAvg == null || o.last4Avg == null ? "" : o.last4Avg - o.seasonAvg >= 10 ? ' <span title="Hot: last 4 weeks 10+ pts above season average">🔥</span>' : o.last4Avg - o.seasonAvg <= -10 ? ' <span title="Cold: last 4 weeks 10+ pts below season average">🥶</span>' : "");
     const f1 = (v) => (v == null ? "—" : v.toFixed(1));
-    const rec = (t) => `${t.w}-${t.l}${t.t ? "-" + t.t : ""}`;
     // Early season: both averages (and hot/cold) only appear once 4 weeks have been played.
     const showS = m.weeks >= 4, showF = m.weeks >= 4;
     const formOn = (o) => (showF ? form(o) : "");
     const NEXT = 5;
-    const weeksLeft = withLeft.length ? `${withLeft[0].upcoming[0].week}–${withLeft[0].upcoming[withLeft[0].upcoming.length - 1].week}` : "";
     const all = withLeft.length
-      ? `<div class="scroll"><table class="sched"><thead><tr><th class="num">#</th><th>Manager</th>${showS ? '<th class="num">Opp Season Avg<sup class="fn">1</sup></th>' : ""}${showF ? '<th class="num">Opp 4 Week Avg<sup class="fn">2</sup></th>' : ""}<th>${withLeft.some((t) => t.upcoming.length > NEXT) ? "Next opponents" : "Remaining opponents"}</th></tr></thead><tbody>${withLeft.map((t) => { const i = m.teams.indexOf(t); return `<tr${i === m.playoffTeams - 1 ? ' class="cut"' : ""}><td class="num">${i + 1}</td><td><a href="#${slug(t.person)}">${esc(t.person)}</a>${formOn(t)} <span class="sub">${rec(t)}</span></td>${showS ? `<td class="num">${f1(t.sosSeason)}${tier(rS[t.id])}</td>` : ""}${showF ? `<td class="num">${f1(t.sosLast4)}${tier(rF[t.id])}</td>` : ""}<td>${t.upcoming.slice(0, NEXT).map((u) => `${esc(u.opp.person)}${formOn(u.opp)}`).join(", ")}${t.upcoming.length > NEXT ? ` <span class="sub">+${t.upcoming.length - NEXT} more</span>` : ""}</td></tr>`; }).join("")}</tbody></table></div>
+      ? `<div class="scroll"><table class="sched"><thead><tr><th class="num">#</th><th>Manager</th>${showS ? '<th class="num">Opp Season Avg<sup class="fn">1</sup></th>' : ""}${showF ? '<th class="num">Opp 4 Week Avg<sup class="fn">2</sup></th>' : ""}<th>${withLeft.some((t) => t.upcoming.length > NEXT) ? "Next opponents" : "Remaining opponents"}</th></tr></thead><tbody>${withLeft.map((t) => { const i = m.teams.indexOf(t); return `<tr${i === m.playoffTeams - 1 ? ' class="cut"' : ""}><td class="num">${i + 1}</td><td><a href="#${slug(t.person)}">${esc(t.person)}</a>${formOn(t)} <span class="sub">${recStr(t)}</span></td>${showS ? `<td class="num">${f1(t.sosSeason)}${tier(rS[t.id])}</td>` : ""}${showF ? `<td class="num">${f1(t.sosLast4)}${tier(rF[t.id])}</td>` : ""}<td>${t.upcoming.slice(0, NEXT).map((u) => `${esc(u.opp.person)}${formOn(u.opp)}`).join(", ")}${t.upcoming.length > NEXT ? ` <span class="sub">+${t.upcoming.length - NEXT} more</span>` : ""}</td></tr>`; }).join("")}</tbody></table></div>
         ${showS ? `<ol class="footnotes">
           <li value="1"><b>Opp Season Avg:</b> the average points per game your remaining opponents have scored this season, against everyone. Not the same as points against, which is what past opponents scored against you.</li>
           ${showF ? '<li value="2"><b>Opp 4 Week Avg:</b> the same, using only their last 4 games, to show who is hot or cold heading into your matchup.</li>' : ""}
@@ -541,7 +539,7 @@
     const one = m.teams.map((t) => {
       const played = t.results.map((r, k) => (r ? `<tr class="sched-played"><td class="num">${k + 1}</td><td>${esc(r.opp)}</td><td><span class="${r.d > 0 ? "up" : r.d < 0 ? "down" : ""}"><b>${r.d > 0 ? "W" : r.d < 0 ? "L" : "T"}</b></span> ${r.pts.toFixed(1)}–${r.oppPts.toFixed(1)}</td></tr>` : "")).join("");
       const next = t.upcoming.map((u) => `<tr><td class="num">${u.week}</td><td>${esc(u.opp.person)}${formOn(u.opp)}</td><td class="sub">${rec(u.opp)}${showS ? ` · ${f1(u.opp.seasonAvg)} season` : ""}${showF ? ` / ${f1(u.opp.last4Avg)} last 4` : ""}</td></tr>`).join("");
-      const head = t.upcoming.length ? `<p class="sched-sum"><b>${esc(t.person)}</b>${formOn(t)} (${rec(t)})${showS ? ` · remaining opponents average <b>${f1(t.sosSeason)}</b> this season ${tier(rS[t.id])}` : ` · ${t.upcoming.length} games left`}${showF ? ` and <b>${f1(t.sosLast4)}</b> over their last 4 weeks ${tier(rF[t.id])}` : ""}</p>` : `<p class="sched-sum"><b>${esc(t.person)}</b>${formOn(t)} (${rec(t)}) · regular season complete</p>`;
+      const head = t.upcoming.length ? `<p class="sched-sum"><b>${esc(t.person)}</b>${formOn(t)} (${recStr(t)})${showS ? ` · remaining opponents average <b>${f1(t.sosSeason)}</b> this season ${tier(rS[t.id])}` : ` · ${t.upcoming.length} games left`}${showF ? ` and <b>${f1(t.sosLast4)}</b> over their last 4 weeks ${tier(rF[t.id])}` : ""}</p>` : `<p class="sched-sum"><b>${esc(t.person)}</b>${formOn(t)} (${recStr(t)}) · regular season complete</p>`;
       return `<div class="sched-team" data-team="${t.id}" hidden>${head}<div class="scroll"><table class="sched"><thead><tr><th class="num">Wk</th><th>Opponent</th><th>Result / opponent form</th></tr></thead><tbody>${played}${next}</tbody></table></div></div>`;
     }).join("");
     return `<div class="sched-all">${all}</div>${one}`;
@@ -590,8 +588,7 @@
     if (C.toiletBowl) {
       // Toilet bowl: week-16 winners play for 7th, losers for last place. Which week-17 game is which is
       // worked out from the week-16 scores, so it doesn't depend on how Sleeper labels the losers bracket.
-      const loserOf = (g) => (g.a.score != null && g.b.score != null && g.a.rid && g.b.rid ? (g.a.score < g.b.score ? g.a.rid : g.b.rid) : null);
-      const r1Losers = new Set(c1.map(loserOf).filter(Boolean));
+      const r1Losers = p.r1Losers;
       const known = c2.filter((g) => g.a.rid && g.b.rid);
       const lastG = r1Losers.size === 2 ? known.find((g) => r1Losers.has(g.a.rid) && r1Losers.has(g.b.rid)) : null;
       const seventhG = r1Losers.size === 2 ? known.find((g) => !r1Losers.has(g.a.rid) && !r1Losers.has(g.b.rid)) : null;
@@ -766,8 +763,6 @@
       rows += `<tr><td class="db-rd" data-r="${rd}">R${rd}</td>`;
       for (let s = 1; s <= n; s++) {
         const c = b.cells[`${rd},${s}`];
-        const pos = `${rd}.${String(s).padStart(2, "0")}`;
-        // The team is in the column header, so a cell only names an owner when the pick was traded.
         // A column is the original team's slot: if that pick was traded, the cell says so (striped, "→ new owner");
         // anything in it below that line belongs to the new owner.
         const via = c.owner !== c.orig ? `<span class="db-out">→ traded to ${esc(b.names[c.owner])}</span>` : "";
@@ -779,8 +774,8 @@
         // The box colour is the team's net position for the round: gold with keeper options, green when it still
         // has a pick to use (its own or one it got back), striped only when it has no pick at all that round.
         const hasPickRd = c.owner === colTeam || extraCards !== "";
-        if (c.keepers) rows += `<td data-o="${c.owner}" data-s="${s}" data-r="${rd}" class="db-c db-kp${!hasPickRd ? " db-tr" : ""}${c.keepers.length > 1 ? " db-clash" : ""}">${via ? `<span class="db-v">${via}</span>` : ""}${(() => { const kc = (k) => `<span class="db-k"><span class="db-o">${esc(k.name)}</span><span class="pos pos-${esc(k.pos)} db-kpos">${esc(k.pos)}</span></span>`; const ks = c.keepers; return ks.map(kc).join(""); })()}${extraCards}${lostCards}</td>`;
-        else rows += `<td data-o="${c.owner}" data-s="${s}" data-r="${rd}" class="db-c${!hasPickRd ? " db-tr" : c.lost ? "" : " db-open"}">${c.owner !== c.orig || c.lost ? "" : '<span class="db-xp db-xp1">Draft pick</span>'}${via ? `<span class="db-v">${via}</span>` : ""}${extraCards}${lostCards}</td>`;
+        if (c.keepers) rows += `<td data-s="${s}" data-r="${rd}" class="db-c db-kp${!hasPickRd ? " db-tr" : ""}${c.keepers.length > 1 ? " db-clash" : ""}">${via ? `<span class="db-v">${via}</span>` : ""}${(() => { const kc = (k) => `<span class="db-k"><span class="db-o">${esc(k.name)}</span><span class="pos pos-${esc(k.pos)} db-kpos">${esc(k.pos)}</span></span>`; const ks = c.keepers; return ks.map(kc).join(""); })()}${extraCards}${lostCards}</td>`;
+        else rows += `<td data-s="${s}" data-r="${rd}" class="db-c${!hasPickRd ? " db-tr" : c.lost ? "" : " db-open"}">${c.owner !== c.orig || c.lost ? "" : '<span class="db-xp db-xp1">Draft pick</span>'}${via ? `<span class="db-v">${via}</span>` : ""}${extraCards}${lostCards}</td>`;
       }
       rows += "</tr>";
     }
@@ -792,7 +787,7 @@
         const mine = [], gone = [];
         for (let sl = 1; sl <= n; sl++) {
           const c = b.cells[`${rd},${sl}`];
-          if (c.owner === o.id) mine.push({ c, pos: `${rd}.${String(sl).padStart(2, "0")}` });
+          if (c.owner === o.id) mine.push({ c });
           else if (c.orig === o.id) gone.push(c);
         }
         const noPick = (b.unplaced[o.id] || []).filter((k) => k.cost === rd);
@@ -801,7 +796,7 @@
         const roundKs = b.cells[`${rd},${b.order.findIndex((q) => q.id === o.id) + 1}`].keepers || [];
         mine.sort((a, b2) => (a.c.orig === o.id ? 0 : 1) - (b2.c.orig === o.id ? 0 : 1));   // own pick first
         mine.forEach((m, i) => { m.ks = i === 0 ? roundKs : []; });
-        for (const { c, pos, ks } of mine) {
+        for (const { c, ks } of mine) {
           nPicks++;
           if (ks.length) nKeep++; else nOpen++;
           if (ks.length > 1) nClash++;
@@ -853,7 +848,7 @@
     const benchVals = played.map((t) => t.bench), pfVals = played.map((t) => t.pf), leftVals = played.map((t) => t.left);
     const withRank = (v, vals, hi) => { const r = rankOf(vals, v, hi); return `${f1(v)}<span class="rk${r === 1 ? " top" : ""}">${ordinal(r)}</span>`; };
     const mgrCell = (t, link = true) => `<td class="c-mgr"><span class="mk mk-${{ "*": "s", X: "x", E: "e" }[t.mark] || "n"}">${t.mark}</span>${link ? `<a href="#${slug(t.person)}">${esc(t.person)}</a>` : esc(t.person)}${t.form === "hot" ? ' <span title="Hot: last 4 weeks 10+ pts above season average">🔥</span>' : t.form === "cold" ? ' <span title="Cold: last 4 weeks 10+ pts below season average">🥶</span>' : ""}</td>`;
-    const recCell = (t) => `<td class="num">${t.w}-${t.l}${t.t ? "-" + t.t : ""}</td>`;
+    const recCell = (t) => `<td class="num">${recStr(t)}</td>`;
     const standings = m.teams.map((t, i) => `<tr${i === m.playoffTeams - 1 ? ' class="cut"' : ""}><td class="num c-rank">${i + 1}</td>${mgrCell(t)}<td class="c-team">${t.noName ? `<span class="noname" tabindex="0" title="Booo, set a team name">${esc(t.team)}</span>` : esc(t.team)}</td>${recCell(t)}${m.showME ? `<td class="num">${t.me.n <= 0 ? '<span class="muted">—</span>' : t.me.kind === "magic" ? `<span class="me-m">${t.me.n}</span>` : `<span class="me-e">${t.me.n}</span>`}</td>` : ""}<td class="num">${signed(t.g ? t.pf - t.pa : null)}</td><td class="num">${signed(t.g ? t.w + t.t / 2 - t.expW : null)}</td></tr>`).join("");
     // Points tab: points for (with the gap to the team above on the same record, since points for breaks ties),
     // average with low–high, and the two bench columns.
@@ -875,7 +870,7 @@
     };
     const teamSections = m.teams.map((t) => `
       <section class="team" id="${slug(t.person)}" data-rid="${t.id}">
-        <h2>${esc(t.person)} <span class="sub">${esc(t.team)} · ${t.w}-${t.l}${t.t ? "-" + t.t : ""} · @${esc(t.user)}</span>${t.curDraftBadge ? ` <span class="draft-badge cur">${esc(t.curDraftBadge)}</span>` : ""}${t.draftBadge ? ` <span class="draft-badge${t.draftBadge.exact ? " exact" : ""}">${esc(t.draftBadge.text)}</span>` : ""}</h2>
+        <h2>${esc(t.person)} <span class="sub">${esc(t.team)} · ${recStr(t)} · @${esc(t.user)}</span>${t.curDraftBadge ? ` <span class="draft-badge cur">${esc(t.curDraftBadge)}</span>` : ""}${t.draftBadge ? ` <span class="draft-badge${t.draftBadge.exact ? " exact" : ""}">${esc(t.draftBadge.text)}</span>` : ""}</h2>
         <div class="scroll"><table>
           <thead><tr><th>Player</th><th>Pos</th><th>How acquired</th><th class="num">Drafted</th>${C.keeperSeasons.map((s, i) => `<th class="num">${s}</th>`).join("")}</tr></thead>
           <tbody>${t.rows.map((r) => `<tr><td>${esc(r.name)}${r.team && r.pos !== "DEF" ? `<span class="nfl">${esc(r.team)}</span>` : ""}${r.ir ? ' <span class="tag">IR</span>' : ""}</td><td><span class="pos pos-${esc(r.pos)}">${esc(r.pos)}</span></td><td>${esc(r.how)}</td><td class="num">${r.rd === "FA" ? `Undrafted<span class="keep-n">${esc(m.season)}</span>` : `${ordinal(r.rd)}<span class="keep-n">${esc(m.draftYear)}</span>`}</td>${r.costs.map((c, i) => costCell(c, i, r)).join("")}</tr>`).join("")}</tbody>
