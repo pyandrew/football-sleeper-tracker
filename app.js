@@ -653,26 +653,20 @@
       tblH.addEventListener("mouseleave", clear);
     }
     // Picking a team swaps the board for that team's own round-by-round view; "All teams" brings the board back.
-    // The chosen team goes in the link (e.g. draft/#andrew-r) so a team's view can be shared or bookmarked.
-    const dbSel = document.getElementById("db-team");
-    if (dbSel) {
+    // Picking a name puts the team in the link (e.g. draft/#andrew-r) so a team's view can be shared or bookmarked.
+    const tabs = [...document.querySelectorAll("nav.teams a[data-team]")];
+    if (tabs.length) {
       const show = () => {
-        const v = dbSel.value;
+        const h = decodeURIComponent(location.hash.slice(1)).toLowerCase();
+        const tab = tabs.find((a) => a.getAttribute("href") === `#${h}` && a.dataset.team) || tabs[0];
+        const v = tab.dataset.team;
+        tabs.forEach((a) => a.classList.toggle("on", a === tab));
         document.querySelectorAll(".db-board").forEach((x) => { x.hidden = !!v; });
         document.querySelectorAll(".dt").forEach((x) => { x.hidden = x.dataset.team !== v; });
+        if (v || h === "board") document.getElementById("draft").scrollIntoView();
       };
-      dbSel.addEventListener("change", () => {
-        show();
-        const slug = dbSel.value ? dbSel.selectedOptions[0].dataset.slug : "";
-        history.replaceState(null, "", slug ? `#${slug}` : location.pathname + location.search);
-      });
-      const fromHash = () => {
-        const h = decodeURIComponent(location.hash.slice(1)).toLowerCase();
-        const opt = [...dbSel.options].find((o) => o.dataset.slug && o.dataset.slug === h);
-        if (opt) { dbSel.value = opt.value; show(); }
-      };
-      fromHash();
-      window.addEventListener("hashchange", fromHash);
+      show();
+      window.addEventListener("hashchange", show);
     }
   }
 
@@ -814,8 +808,7 @@
     };
     const teamViews = b.order.map(teamView).join("");
     // "My draft" picker: highlights one team's picks and keeper options and sums them up.
-    const opts = b.order.slice().sort((x, y) => x.name.localeCompare(y.name)).map((o) => `<option value="${o.id}" data-slug="${esc(slug(o.name))}">${esc(o.name)}</option>`).join("");
-    return `<section id="draft"><div class="sec-head"><h2>${esc(b.season)} draft board</h2><label class="db-pick">Team <select id="db-team"><option value="">All teams</option>${opts}</select></label></div>
+    return `<section id="draft"><div class="sec-head"><h2>${esc(b.season)} draft board</h2></div>
       <p class="db-mobile">For the best viewing experience, use a desktop browser.</p>
 
       <p class="db-warn">Projected. Order is the reverse of the final standings for now: the lottery sets picks 1–6 and the playoffs set 7–10. Every keeper option is shown on the pick it would use. Slots with more than one option (orange border) are a clash: only one can be kept there, and the other would need an earlier pick.</p>
@@ -831,7 +824,9 @@
       document.body.classList.add("draft-page");
       document.title = `${m.draftBoard ? m.draftBoard.season + " " : ""}Draft preview · ${m.leagueName || "League"}`;
       const h1 = document.querySelector("header h1"); if (h1 && m.draftBoard) h1.textContent = `${m.leagueName || "League"} · ${m.draftBoard.season} Draft Preview`;
-      app.innerHTML = `<nav class="teams"><div class="nav-row"><a href="${HOME}">&larr; Back to the tracker</a><span class="sep" aria-hidden="true"></span><a class="info" href="${HOME}#rules">Keeper rules</a></div></nav>${m.draftBoard ? draftView(m.draftBoard) : "<p class='muted'>No draft picks set up for next season yet.</p>"}`;
+      // Same name buttons as the tracker (standings order): each opens that team's draft; "Full board" shows everyone.
+      const dnav = `<a href="#board" data-team="" class="on">Full board</a>` + m.teams.map((t) => `<a href="#${slug(t.person)}" data-team="${t.id}">${esc(t.person)}</a>`).join("");
+      app.innerHTML = `<nav class="teams"><div class="nav-row">${dnav}<span class="sep sep-main" aria-hidden="true"></span><a class="info" href="${HOME}">&larr; Back to the tracker</a><span class="sep" aria-hidden="true"></span><a class="info" href="${HOME}#rules">Keeper rules</a></div></nav>${m.draftBoard ? draftView(m.draftBoard) : "<p class='muted'>No draft picks set up for next season yet.</p>"}`;
       statusEl.textContent = `Live from Sleeper · updated ${new Date().toLocaleString()}`;
       wireDraft();
       return;

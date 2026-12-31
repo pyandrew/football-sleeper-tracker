@@ -8,6 +8,7 @@
   nav.teams { position:sticky; top:0; z-index:2; background:var(--bg); padding:10px 0; display:flex; flex-wrap:wrap; gap:6px; border-bottom:1px solid var(--line); }
   nav.teams a { padding:4px 10px; border-radius:999px; background:var(--card); border:1px solid var(--line); color:var(--ink); text-decoration:none; font-size:13px; }
   nav.teams a:hover { border-color:var(--accent); }
+  nav.teams a.on { background:var(--accent); border-color:var(--accent); color:#0d1f1c; font-weight:600; }
   nav.teams { display:block; }
   nav.teams .nav-row { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center; }
   nav.teams a.info { background:none; border-color:transparent; color:var(--accent); padding:4px 4px; }
